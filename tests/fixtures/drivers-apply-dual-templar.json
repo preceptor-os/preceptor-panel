@@ -1,0 +1,317 @@
+{
+  "status": "WARN",
+  "command": "drivers-plan",
+  "schema_version": 1,
+  "catalog_version": "2026.12.28.2",
+  "catalog_source": "embedded",
+  "catalog_sha256": "d1375dc1f29466ddd937936fb49771be26e4930b9fe6bbc21cafd21cf93d49b9",
+  "timestamp_utc": "2026-12-30T20:16:26Z",
+  "host": {
+    "sys_vendor": "LENOVO",
+    "product_name": "20N9S48T00",
+    "product_version": "ThinkPad E490",
+    "bios_version": "R0YET54W (1.37 )",
+    "kernel": "7.3.9-1-cachyos"
+  },
+  "matches": [
+    {
+      "bus": "usb",
+      "id": "06cb:00a2",
+      "catalog_id": "fp-synaptics-00a2",
+      "recipe_id": "fp-synaptics-00a2-local",
+      "userspace_package": "libfprint-00a2",
+      "state": "bound_userspace"
+    },
+    {
+      "bus": "pci",
+      "id": "8086:3ea0",
+      "catalog_id": "gpu-uhd620-i915",
+      "recipe_id": "repo-intel-media",
+      "userspace_package": "intel-media-driver",
+      "state": "bound"
+    },
+    {
+      "bus": "pci",
+      "id": "10ec:b822",
+      "catalog_id": "wifi-rtl8822be",
+      "recipe_id": "repo-linux-firmware",
+      "userspace_package": null,
+      "state": "bound"
+    },
+    {
+      "bus": "pci",
+      "id": "8086:9dc8",
+      "catalog_id": "fw-linux-sof",
+      "recipe_id": "repo-sof-firmware",
+      "userspace_package": "linux-firmware",
+      "state": "bound"
+    },
+    {
+      "bus": "pci",
+      "id": "10ec:8168",
+      "catalog_id": "eth-rtl8111-r8169",
+      "recipe_id": "noop-verify-only",
+      "userspace_package": null,
+      "state": "bound"
+    },
+    {
+      "bus": "pci",
+      "id": "144d:a808",
+      "catalog_id": "nvme-samsung-pm981",
+      "recipe_id": "noop-verify-only",
+      "userspace_package": null,
+      "state": "bound"
+    },
+    {
+      "bus": "pci",
+      "id": "10ec:522a",
+      "catalog_id": "reader-rts522a",
+      "recipe_id": "noop-verify-only",
+      "userspace_package": null,
+      "state": "bound"
+    },
+    {
+      "bus": "pci",
+      "id": "8086:9dc8",
+      "catalog_id": "audio-hda-intel",
+      "recipe_id": "noop-verify-only",
+      "userspace_package": null,
+      "state": "bound"
+    }
+  ],
+  "findings": [
+    {
+      "id": "drv_host_dmi",
+      "severity": "PASS",
+      "state": "bound",
+      "recipe_id": null,
+      "detail": "LENOVO 20N9S48T00 ThinkPad E490 BIOS R0YET54W (1.37 )"
+    },
+    {
+      "id": "fp-synaptics-00a2",
+      "severity": "PASS",
+      "state": "bound_userspace",
+      "recipe_id": null,
+      "detail": "USB 06cb:00a2 presente (sysfs 1-8); libfprint-00a2 instalado; fprintd=true. Sem reinstall."
+    },
+    {
+      "id": "pam_fingerprint_unwired",
+      "severity": "WARN",
+      "state": "bound_userspace",
+      "recipe_id": null,
+      "detail": "libfprint-00a2 presente; PAM pam_fprintd ausente (non-goal enroll)"
+    },
+    {
+      "id": "gpu-uhd620-i915",
+      "severity": "PASS",
+      "state": "bound",
+      "recipe_id": null,
+      "detail": "PCI 8086:3ea0 bound i915; userspace presente"
+    },
+    {
+      "id": "wifi-rtl8822be",
+      "severity": "PASS",
+      "state": "bound",
+      "recipe_id": null,
+      "detail": "PCI 10ec:b822 bound rtw88_8822be; firmware presente"
+    },
+    {
+      "id": "fw-linux-sof",
+      "severity": "PASS",
+      "state": "bound",
+      "recipe_id": null,
+      "detail": "linux-firmware + sof-firmware presentes; audio 8086:9dc8 bound=true"
+    },
+    {
+      "id": "eth-rtl8111-r8169",
+      "severity": "PASS",
+      "state": "bound",
+      "recipe_id": null,
+      "detail": "pci 10ec:8168 bound driver=r8169"
+    },
+    {
+      "id": "nvme-samsung-pm981",
+      "severity": "PASS",
+      "state": "bound",
+      "recipe_id": null,
+      "detail": "pci 144d:a808 bound driver=nvme"
+    },
+    {
+      "id": "reader-rts522a",
+      "severity": "PASS",
+      "state": "bound",
+      "recipe_id": null,
+      "detail": "pci 10ec:522a bound driver=rtsx_pci"
+    },
+    {
+      "id": "audio-hda-intel",
+      "severity": "PASS",
+      "state": "bound",
+      "recipe_id": null,
+      "detail": "pci 8086:9dc8 bound driver=snd_hda_intel"
+    },
+    {
+      "id": "bt-rtl8822be",
+      "severity": "PASS",
+      "state": "not_present",
+      "recipe_id": null,
+      "detail": "usb 0bda:b023 ausente neste host"
+    },
+    {
+      "id": "drv_full_upgrade_required",
+      "severity": "PASS",
+      "state": "bound",
+      "recipe_id": null,
+      "detail": "pacman -Qu vazio; install pontual permitido apos --yes"
+    },
+    {
+      "id": "drv_plan_recipes",
+      "severity": "PASS",
+      "state": "bound",
+      "recipe_id": null,
+      "detail": "Plano sem receita de install; verify-only"
+    }
+  ],
+  "plan": {
+    "full_upgrade_required": false,
+    "pending_upgrades": 0,
+    "steps": [
+      "Nenhuma receita de install pendente; PCI bound e fingerprint coberto ou ausente.",
+      "PAM pam_fprintd continua unwired; enroll/PAM ficam fora deste MVP."
+    ],
+    "recipes": []
+  },
+  "summary": {
+    "total": 13,
+    "passed": 12,
+    "warned": 1,
+    "failed": 0,
+    "message": "Preceptor Auto Discovery Drivers plan"
+  }
+}
+{
+  "status": "WARN",
+  "command": "drivers-apply",
+  "schema_version": 1,
+  "plan_shown": true,
+  "yes_flag": true,
+  "confirm": true,
+  "privilege-helper_invoked": false,
+  "helper": "/usr/local/libexec/preceptor-drivers-apply",
+  "findings": [
+    {
+      "id": "drv_host_dmi",
+      "severity": "PASS",
+      "state": "bound",
+      "recipe_id": null,
+      "detail": "LENOVO 20N9S48T00 ThinkPad E490 BIOS R0YET54W (1.37 )"
+    },
+    {
+      "id": "fp-synaptics-00a2",
+      "severity": "PASS",
+      "state": "bound_userspace",
+      "recipe_id": null,
+      "detail": "USB 06cb:00a2 presente (sysfs 1-8); libfprint-00a2 instalado; fprintd=true. Sem reinstall."
+    },
+    {
+      "id": "pam_fingerprint_unwired",
+      "severity": "WARN",
+      "state": "bound_userspace",
+      "recipe_id": null,
+      "detail": "libfprint-00a2 presente; PAM pam_fprintd ausente (non-goal enroll)"
+    },
+    {
+      "id": "gpu-uhd620-i915",
+      "severity": "PASS",
+      "state": "bound",
+      "recipe_id": null,
+      "detail": "PCI 8086:3ea0 bound i915; userspace presente"
+    },
+    {
+      "id": "wifi-rtl8822be",
+      "severity": "PASS",
+      "state": "bound",
+      "recipe_id": null,
+      "detail": "PCI 10ec:b822 bound rtw88_8822be; firmware presente"
+    },
+    {
+      "id": "fw-linux-sof",
+      "severity": "PASS",
+      "state": "bound",
+      "recipe_id": null,
+      "detail": "linux-firmware + sof-firmware presentes; audio 8086:9dc8 bound=true"
+    },
+    {
+      "id": "eth-rtl8111-r8169",
+      "severity": "PASS",
+      "state": "bound",
+      "recipe_id": null,
+      "detail": "pci 10ec:8168 bound driver=r8169"
+    },
+    {
+      "id": "nvme-samsung-pm981",
+      "severity": "PASS",
+      "state": "bound",
+      "recipe_id": null,
+      "detail": "pci 144d:a808 bound driver=nvme"
+    },
+    {
+      "id": "reader-rts522a",
+      "severity": "PASS",
+      "state": "bound",
+      "recipe_id": null,
+      "detail": "pci 10ec:522a bound driver=rtsx_pci"
+    },
+    {
+      "id": "audio-hda-intel",
+      "severity": "PASS",
+      "state": "bound",
+      "recipe_id": null,
+      "detail": "pci 8086:9dc8 bound driver=snd_hda_intel"
+    },
+    {
+      "id": "bt-rtl8822be",
+      "severity": "PASS",
+      "state": "not_present",
+      "recipe_id": null,
+      "detail": "usb 0bda:b023 ausente neste host"
+    },
+    {
+      "id": "drv_full_upgrade_required",
+      "severity": "PASS",
+      "state": "bound",
+      "recipe_id": null,
+      "detail": "pacman -Qu vazio; install pontual permitido apos --yes"
+    },
+    {
+      "id": "drv_plan_recipes",
+      "severity": "PASS",
+      "state": "bound",
+      "recipe_id": null,
+      "detail": "Plano sem receita de install; verify-only"
+    }
+  ],
+  "plan": {
+    "full_upgrade_required": false,
+    "pending_upgrades": 0,
+    "steps": [
+      "Nenhuma receita de install pendente; PCI bound e fingerprint coberto ou ausente.",
+      "PAM pam_fprintd continua unwired; enroll/PAM ficam fora deste MVP."
+    ],
+    "recipes": []
+  },
+  "summary": {
+    "total": 13,
+    "passed": 12,
+    "warned": 1,
+    "failed": 0,
+    "message": "Preceptor Auto Discovery Drivers plan"
+  },
+  "apply": {
+    "candidates": [],
+    "confirmed": [],
+    "declined": [],
+    "applied": [],
+    "skipped_reason": "nothing_to_install"
+  }
+}

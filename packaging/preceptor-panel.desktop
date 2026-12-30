@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Preceptor Panel
+Name[pt_BR]=Painel Preceptor
+Comment=One unprivileged window for Security, Performance, and Drivers scans
+Comment[pt_BR]=Uma janela sem privilegio para scans de Seguranca, Desempenho e Drivers
+Exec=preceptor-panel
+Icon=preceptor-logo
+Terminal=false
+Categories=System;Settings;
+Keywords=preceptor;security;performance;drivers;panel;
+StartupNotify=true

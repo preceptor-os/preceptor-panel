@@ -1,0 +1,392 @@
+{
+  "status": "WARN",
+  "command": "drivers-scan",
+  "schema_version": 1,
+  "catalog_version": "2026.12.28.2",
+  "catalog_source": "embedded",
+  "catalog_sha256": "d1375dc1f29466ddd937936fb49771be26e4930b9fe6bbc21cafd21cf93d49b9",
+  "timestamp_utc": "2026-12-30T20:16:25Z",
+  "host": {
+    "sys_vendor": "LENOVO",
+    "product_name": "20N9S48T00",
+    "product_version": "ThinkPad E490",
+    "bios_version": "R0YET54W (1.37 )",
+    "kernel": "7.3.9-1-cachyos"
+  },
+  "devices": [
+    {
+      "bus": "pci",
+      "id": "8086:3e34",
+      "sysfs": "0000:00:00.0",
+      "driver": "skl_uncore",
+      "catalog_id": null,
+      "state": "bound"
+    },
+    {
+      "bus": "pci",
+      "id": "8086:3ea0",
+      "sysfs": "0000:00:02.0",
+      "driver": "i915",
+      "catalog_id": "gpu-uhd620-i915",
+      "state": "bound"
+    },
+    {
+      "bus": "pci",
+      "id": "8086:1903",
+      "sysfs": "0000:00:04.0",
+      "driver": "proc_thermal",
+      "catalog_id": null,
+      "state": "bound"
+    },
+    {
+      "bus": "pci",
+      "id": "8086:1911",
+      "sysfs": "0000:00:08.0",
+      "driver": null,
+      "catalog_id": null,
+      "state": "unbound"
+    },
+    {
+      "bus": "pci",
+      "id": "8086:9df9",
+      "sysfs": "0000:00:12.0",
+      "driver": "intel_pch_thermal",
+      "catalog_id": null,
+      "state": "bound"
+    },
+    {
+      "bus": "pci",
+      "id": "8086:9ded",
+      "sysfs": "0000:00:14.0",
+      "driver": "xhci_hcd",
+      "catalog_id": null,
+      "state": "bound"
+    },
+    {
+      "bus": "pci",
+      "id": "8086:9def",
+      "sysfs": "0000:00:14.2",
+      "driver": null,
+      "catalog_id": null,
+      "state": "unbound"
+    },
+    {
+      "bus": "pci",
+      "id": "8086:9de0",
+      "sysfs": "0000:00:16.0",
+      "driver": "mei_me",
+      "catalog_id": null,
+      "state": "bound"
+    },
+    {
+      "bus": "pci",
+      "id": "8086:9db8",
+      "sysfs": "0000:00:1c.0",
+      "driver": "pcieport",
+      "catalog_id": null,
+      "state": "bound"
+    },
+    {
+      "bus": "pci",
+      "id": "8086:9db0",
+      "sysfs": "0000:00:1d.0",
+      "driver": "pcieport",
+      "catalog_id": null,
+      "state": "bound"
+    },
+    {
+      "bus": "pci",
+      "id": "8086:9db2",
+      "sysfs": "0000:00:1d.2",
+      "driver": "pcieport",
+      "catalog_id": null,
+      "state": "bound"
+    },
+    {
+      "bus": "pci",
+      "id": "8086:9db4",
+      "sysfs": "0000:00:1d.4",
+      "driver": "pcieport",
+      "catalog_id": null,
+      "state": "bound"
+    },
+    {
+      "bus": "pci",
+      "id": "8086:9da8",
+      "sysfs": "0000:00:1e.0",
+      "driver": "intel-lpss",
+      "catalog_id": null,
+      "state": "bound"
+    },
+    {
+      "bus": "pci",
+      "id": "8086:9d84",
+      "sysfs": "0000:00:1f.0",
+      "driver": null,
+      "catalog_id": null,
+      "state": "unbound"
+    },
+    {
+      "bus": "pci",
+      "id": "8086:9dc8",
+      "sysfs": "0000:00:1f.3",
+      "driver": "snd_hda_intel",
+      "catalog_id": "audio-hda-intel",
+      "state": "bound"
+    },
+    {
+      "bus": "pci",
+      "id": "8086:9da3",
+      "sysfs": "0000:00:1f.4",
+      "driver": "i801_smbus",
+      "catalog_id": null,
+      "state": "bound"
+    },
+    {
+      "bus": "pci",
+      "id": "8086:9da4",
+      "sysfs": "0000:00:1f.5",
+      "driver": "intel-spi",
+      "catalog_id": null,
+      "state": "bound"
+    },
+    {
+      "bus": "pci",
+      "id": "10ec:522a",
+      "sysfs": "0000:02:00.0",
+      "driver": "rtsx_pci",
+      "catalog_id": "reader-rts522a",
+      "state": "bound"
+    },
+    {
+      "bus": "pci",
+      "id": "10ec:8168",
+      "sysfs": "0000:04:00.0",
+      "driver": "r8169",
+      "catalog_id": "eth-rtl8111-r8169",
+      "state": "bound"
+    },
+    {
+      "bus": "pci",
+      "id": "10ec:b822",
+      "sysfs": "0000:05:00.0",
+      "driver": "rtw88_8822be",
+      "catalog_id": "wifi-rtl8822be",
+      "state": "bound"
+    },
+    {
+      "bus": "pci",
+      "id": "144d:a808",
+      "sysfs": "0000:07:00.0",
+      "driver": "nvme",
+      "catalog_id": "nvme-samsung-pm981",
+      "state": "bound"
+    },
+    {
+      "bus": "usb",
+      "id": "046d:c542",
+      "sysfs": "1-1",
+      "driver": "usb",
+      "catalog_id": null,
+      "state": "bound"
+    },
+    {
+      "bus": "usb",
+      "id": "13d3:56a6",
+      "sysfs": "1-6",
+      "driver": "usb",
+      "catalog_id": null,
+      "state": "bound"
+    },
+    {
+      "bus": "usb",
+      "id": "06cb:00a2",
+      "sysfs": "1-8",
+      "driver": "usb",
+      "catalog_id": "fp-synaptics-00a2",
+      "state": "bound_userspace"
+    },
+    {
+      "bus": "usb",
+      "id": "1d6b:0002",
+      "sysfs": "usb1",
+      "driver": "usb",
+      "catalog_id": null,
+      "state": "bound"
+    },
+    {
+      "bus": "usb",
+      "id": "1d6b:0003",
+      "sysfs": "usb2",
+      "driver": "usb",
+      "catalog_id": null,
+      "state": "bound"
+    }
+  ],
+  "matches": [
+    {
+      "bus": "usb",
+      "id": "06cb:00a2",
+      "catalog_id": "fp-synaptics-00a2",
+      "recipe_id": "fp-synaptics-00a2-local",
+      "userspace_package": "libfprint-00a2",
+      "state": "bound_userspace"
+    },
+    {
+      "bus": "pci",
+      "id": "8086:3ea0",
+      "catalog_id": "gpu-uhd620-i915",
+      "recipe_id": "repo-intel-media",
+      "userspace_package": "intel-media-driver",
+      "state": "bound"
+    },
+    {
+      "bus": "pci",
+      "id": "10ec:b822",
+      "catalog_id": "wifi-rtl8822be",
+      "recipe_id": "repo-linux-firmware",
+      "userspace_package": null,
+      "state": "bound"
+    },
+    {
+      "bus": "pci",
+      "id": "8086:9dc8",
+      "catalog_id": "fw-linux-sof",
+      "recipe_id": "repo-sof-firmware",
+      "userspace_package": "linux-firmware",
+      "state": "bound"
+    },
+    {
+      "bus": "pci",
+      "id": "10ec:8168",
+      "catalog_id": "eth-rtl8111-r8169",
+      "recipe_id": "noop-verify-only",
+      "userspace_package": null,
+      "state": "bound"
+    },
+    {
+      "bus": "pci",
+      "id": "144d:a808",
+      "catalog_id": "nvme-samsung-pm981",
+      "recipe_id": "noop-verify-only",
+      "userspace_package": null,
+      "state": "bound"
+    },
+    {
+      "bus": "pci",
+      "id": "10ec:522a",
+      "catalog_id": "reader-rts522a",
+      "recipe_id": "noop-verify-only",
+      "userspace_package": null,
+      "state": "bound"
+    },
+    {
+      "bus": "pci",
+      "id": "8086:9dc8",
+      "catalog_id": "audio-hda-intel",
+      "recipe_id": "noop-verify-only",
+      "userspace_package": null,
+      "state": "bound"
+    }
+  ],
+  "findings": [
+    {
+      "id": "drv_host_dmi",
+      "severity": "PASS",
+      "state": "bound",
+      "recipe_id": null,
+      "detail": "LENOVO 20N9S48T00 ThinkPad E490 BIOS R0YET54W (1.37 )"
+    },
+    {
+      "id": "drv_pci_inventory",
+      "severity": "PASS",
+      "state": "bound",
+      "recipe_id": null,
+      "detail": "21 PCI dispositivo(s) PCI enumerado(s) do sysfs"
+    },
+    {
+      "id": "drv_usb_inventory",
+      "severity": "PASS",
+      "state": "bound",
+      "recipe_id": null,
+      "detail": "5 USB dispositivo(s) USB enumerado(s) do sysfs"
+    },
+    {
+      "id": "fp-synaptics-00a2",
+      "severity": "PASS",
+      "state": "bound_userspace",
+      "recipe_id": null,
+      "detail": "USB 06cb:00a2 presente (sysfs 1-8); libfprint-00a2 instalado; fprintd=true. Sem reinstall."
+    },
+    {
+      "id": "pam_fingerprint_unwired",
+      "severity": "WARN",
+      "state": "bound_userspace",
+      "recipe_id": null,
+      "detail": "libfprint-00a2 presente; PAM pam_fprintd ausente (non-goal enroll)"
+    },
+    {
+      "id": "gpu-uhd620-i915",
+      "severity": "PASS",
+      "state": "bound",
+      "recipe_id": null,
+      "detail": "PCI 8086:3ea0 bound i915; userspace presente"
+    },
+    {
+      "id": "wifi-rtl8822be",
+      "severity": "PASS",
+      "state": "bound",
+      "recipe_id": null,
+      "detail": "PCI 10ec:b822 bound rtw88_8822be; firmware presente"
+    },
+    {
+      "id": "fw-linux-sof",
+      "severity": "PASS",
+      "state": "bound",
+      "recipe_id": null,
+      "detail": "linux-firmware + sof-firmware presentes; audio 8086:9dc8 bound=true"
+    },
+    {
+      "id": "eth-rtl8111-r8169",
+      "severity": "PASS",
+      "state": "bound",
+      "recipe_id": null,
+      "detail": "pci 10ec:8168 bound driver=r8169"
+    },
+    {
+      "id": "nvme-samsung-pm981",
+      "severity": "PASS",
+      "state": "bound",
+      "recipe_id": null,
+      "detail": "pci 144d:a808 bound driver=nvme"
+    },
+    {
+      "id": "reader-rts522a",
+      "severity": "PASS",
+      "state": "bound",
+      "recipe_id": null,
+      "detail": "pci 10ec:522a bound driver=rtsx_pci"
+    },
+    {
+      "id": "audio-hda-intel",
+      "severity": "PASS",
+      "state": "bound",
+      "recipe_id": null,
+      "detail": "pci 8086:9dc8 bound driver=snd_hda_intel"
+    },
+    {
+      "id": "bt-rtl8822be",
+      "severity": "PASS",
+      "state": "not_present",
+      "recipe_id": null,
+      "detail": "usb 0bda:b023 ausente neste host"
+    }
+  ],
+  "summary": {
+    "total": 13,
+    "passed": 12,
+    "warned": 1,
+    "failed": 0,
+    "message": "Preceptor Auto Discovery Drivers scan"
+  }
+}

@@ -1,0 +1,17 @@
+#!/usr/bin/env python3
+"""Preceptor Panel launcher. No .py suffix."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+UI_DIR = Path(__file__).resolve().parent
+if str(UI_DIR) not in sys.path:
+    sys.path.insert(0, str(UI_DIR))
+
+from preceptor_panel.app import main  # noqa: E402
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

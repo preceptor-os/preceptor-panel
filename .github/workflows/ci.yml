@@ -1,0 +1,375 @@
+name: CI — ADR-121 Priority Matrix
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  p0-validate-whitebox:
+    name: P0 — bash -n, Zero-Secrets, WAN hygiene
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Syntax, secrets, WAN hygiene, desktop contract
+        run: |
+          set -euo pipefail
+          bash -n install.sh
+          test -f packaging/preceptor-panel.desktop
+          grep -q '^Exec=preceptor-panel$' packaging/preceptor-panel.desktop
+          grep -q '^Icon=preceptor-logo$' packaging/preceptor-panel.desktop
+          grep -q '^Categories=System;Settings;$' packaging/preceptor-panel.desktop
+          ! test -f .env
+          ! test -f .env.local
+          if grep -RInE 'BEGIN (RSA |OPENSSH |EC |DSA )?PRIVATE KEY' . --exclude-dir=.git 2>/dev/null; then
+            echo "ERROR: private key material detected" >&2
+            exit 1
+          fi
+          sonar_a="NO"
+          sonar_b="SONAR"
+          noscan_a="BEGIN-"
+          noscan_b="NOSCAN"
+          skip_a="sonar."
+          skip_b="skip"
+          sonar_pat="//${sonar_a}${sonar_b}|/\\* *${sonar_a}${sonar_b} *\\*/|${skip_a}${skip_b} *= *true|${noscan_a}${noscan_b}|@SuppressWarnings\\(\"all\"\\)"
+          if grep -RInE "${sonar_pat}" . --exclude-dir=.git --exclude=SPEC.md --exclude=ARCHITECTURE.md --exclude=implementation_plan.md --exclude=walkthrough.md 2>/dev/null; then
+            echo "ERROR: Sonar bypass directive detected" >&2
+            exit 1
+          fi
+          scan_paths=""
+          for p in ui tests packaging install.sh README.md README.pt-BR.md LICENSE .gitlab-ci.yml .github; do
+            if [ -e "$p" ]; then
+              scan_paths="$scan_paths $p"
+            fi
+          done
+          if [ -n "$scan_paths" ]; then
+            if grep -RInE '192\.168\.[0-9]+\.[0-9]+|10\.[0-9]+\.[0-9]+\.[0-9]+|172\.(1[6-9]|2[0-9]|3[0-1])\.[0-9]+\.[0-9]+' $scan_paths; then
+              echo "ERROR: RFC1918 address detected in product files" >&2
+              exit 1
+            fi
+            if grep -RInE '/home/[a-z][a-z0-9._-]*/' $scan_paths; then
+              echo "ERROR: concrete personal home path detected" >&2
+              exit 1
+            fi
+          fi
+          forbid_paths=""
+          for p in ui tests packaging install.sh; do
+            if [ -e "$p" ]; then
+              forbid_paths="$forbid_paths $p"
+            fi
+          done
+          if [ -n "$forbid_paths" ]; then
+            if grep -RInEi 'pkexec|konsole|bash[[:space:]]+-lc|shell[[:space:]]*=[[:space:]]*True|QTcpServer' $forbid_paths; then
+              echo "ERROR: forbidden privileged exec, konsole, bash -lc, shell=True, or QTcpServer token detected" >&2
+              exit 1
+            fi
+          fi
+          if [ -d ui ]; then
+            if grep -RIn 'sudo' ui; then
+              echo "ERROR: sudo detected in ui/" >&2
+              exit 1
+            fi
+          fi
+
+      - name: Strix Whitebox when present
+        run: |
+          set -euo pipefail
+          if command -v strix >/dev/null 2>&1; then
+            strix whitebox . --fail-on-high --sarif strix-whitebox.sarif
+          else
+            echo "strix not present on GitHub ubuntu-latest; degrading to bash/hygiene gates."
+          fi
+
+  p1-cve-sca:
+    name: P1 — skip native SCA unless a Python lockfile exists
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: [p0-validate-whitebox]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: CVE / SCA
+        run: |
+          set -euo pipefail
+          if command -v strix >/dev/null 2>&1; then
+            strix cve-audit . --fail-on-high --sarif strix-cve.sarif
+          else
+            echo "strix not present on GitHub ubuntu-latest; continuing with native SCA if a lockfile exists."
+          fi
+          if [ -f requirements.txt ] || [ -f pyproject.toml ]; then
+            python3 -m pip install --quiet pip-audit
+            pip-audit
+          else
+            echo "No requirements.txt or pyproject.toml; skip native SCA. Runtime is stdlib plus distro PyQt6."
+          fi
+
+  p2-test:
+    name: P2 — py_compile and unittest
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: [p1-cve-sca]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Compile launcher/package and run real unit tests
+        run: |
+          set -euo pipefail
+          test -f ui/preceptor-panel
+          test -d ui/preceptor_panel
+          python3 -m py_compile ui/preceptor-panel
+          find ui/preceptor_panel -name '*.py' -print0 | xargs -0 -r python3 -m py_compile
+          python3 - <<'PY'
+          import subprocess
+          import sys
+          import unittest
+          from pathlib import Path
+
+          tests = Path("tests")
+          if not tests.is_dir():
+              sys.stderr.write("ERROR: tests/ is required for P2\n")
+              sys.exit(1)
+          suite = unittest.TestLoader().discover("tests", pattern="test_*.py")
+          count = suite.countTestCases()
+          if count:
+              result = unittest.TextTestRunner(verbosity=2).run(suite)
+              sys.exit(0 if result.wasSuccessful() else 1)
+          try:
+              import pytest  # noqa: F401
+          except ImportError:
+              sys.stderr.write("ERROR: no unittest cases discovered and pytest is absent\n")
+              sys.exit(1)
+          rc = subprocess.call([sys.executable, "-m", "pytest", "tests/", "-q"])
+          sys.exit(rc)
+          PY
+
+  p3-build-blackbox:
+    name: P3 — offscreen smoke, zero TCP, forbidden tokens
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: [p2-test]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Install python3-pyqt6 for offscreen smoke
+        id: pyqt6
+        run: |
+          set -euo pipefail
+          if python3 -c "import PyQt6.QtWidgets" >/dev/null 2>&1; then
+            echo "PyQt6 already importable"
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          sudo apt-get update -qq
+          if sudo DEBIAN_FRONTEND=noninteractive apt-get install -y python3-pyqt6; then
+            python3 -c "import PyQt6.QtWidgets"
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "python3-pyqt6 install failed; P3 skips offscreen smoke only after this failure."
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Desktop blackbox substitutes (no HTTP listener)
+        env:
+          PYQT_OK: ${{ steps.pyqt6.outputs.available }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ui/preceptor-panel
+          find ui/preceptor_panel -name '*.py' -print0 | xargs -0 -r python3 -m py_compile
+          python3 - <<'PY'
+          import subprocess
+          import sys
+          import unittest
+          from pathlib import Path
+
+          tests = Path("tests")
+          if not tests.is_dir():
+              sys.stderr.write("ERROR: tests/ is required for P3\n")
+              sys.exit(1)
+          suite = unittest.TestLoader().discover("tests", pattern="test_*.py")
+          count = suite.countTestCases()
+          if count:
+              result = unittest.TextTestRunner(verbosity=2).run(suite)
+              sys.exit(0 if result.wasSuccessful() else 1)
+          try:
+              import pytest  # noqa: F401
+          except ImportError:
+              sys.stderr.write("ERROR: no unittest cases discovered and pytest is absent\n")
+              sys.exit(1)
+          rc = subprocess.call([sys.executable, "-m", "pytest", "tests/", "-q"])
+          sys.exit(rc)
+          PY
+          forbid_paths=""
+          for p in ui tests packaging install.sh; do
+            if [ -e "$p" ]; then
+              forbid_paths="$forbid_paths $p"
+            fi
+          done
+          if [ -n "$forbid_paths" ]; then
+            if grep -RInEi 'pkexec|konsole|bash[[:space:]]+-lc|shell[[:space:]]*=[[:space:]]*True|QTcpServer' $forbid_paths; then
+              echo "ERROR: forbidden privileged exec, konsole, bash -lc, shell=True, or QTcpServer token detected" >&2
+              exit 1
+            fi
+          fi
+          if [ -d ui ]; then
+            if grep -RIn 'sudo' ui; then
+              echo "ERROR: sudo detected in ui/" >&2
+              exit 1
+            fi
+          fi
+          python3 - <<'PY'
+          import os
+          import subprocess
+          import sys
+          import time
+
+          def socket_inodes(pid):
+              inodes = set()
+              fd_dir = f"/proc/{pid}/fd"
+              try:
+                  names = os.listdir(fd_dir)
+              except FileNotFoundError:
+                  return inodes
+              for name in names:
+                  try:
+                      target = os.readlink(os.path.join(fd_dir, name))
+                  except OSError:
+                      continue
+                  if target.startswith("socket:[") and target.endswith("]"):
+                      inodes.add(target[8:-1])
+              return inodes
+
+          def listening_tcp(inodes):
+              if not inodes:
+                  return False
+              for path in ("/proc/net/tcp", "/proc/net/tcp6"):
+                  try:
+                      with open(path, encoding="utf-8") as fh:
+                          next(fh, None)
+                          for line in fh:
+                              parts = line.split()
+                              if len(parts) > 9 and parts[3] == "0A" and parts[9] in inodes:
+                                  return True
+                  except FileNotFoundError:
+                      continue
+              return False
+
+          def child_pids(pid):
+              kids = []
+              try:
+                  names = os.listdir("/proc")
+              except FileNotFoundError:
+                  return kids
+              for name in names:
+                  if not name.isdigit():
+                      continue
+                  try:
+                      with open(f"/proc/{name}/stat", encoding="utf-8") as fh:
+                          stat = fh.read()
+                  except OSError:
+                      continue
+                  rparen = stat.rfind(")")
+                  if rparen < 0:
+                      continue
+                  fields = stat[rparen + 2 :].split()
+                  if len(fields) > 1 and fields[1] == str(pid):
+                      kids.append(int(name))
+              return kids
+
+          def watched_pids(root):
+              seen = []
+              stack = [root]
+              while stack:
+                  current = stack.pop()
+                  if current in seen:
+                      continue
+                  seen.append(current)
+                  stack.extend(child_pids(current))
+              return seen
+
+          def any_listen(root):
+              for pid in watched_pids(root):
+                  if listening_tcp(socket_inodes(pid)):
+                      return True
+              return False
+
+          def teardown(proc):
+              if proc.poll() is None:
+                  proc.terminate()
+                  try:
+                      proc.wait(timeout=2)
+                  except subprocess.TimeoutExpired:
+                      proc.kill()
+                      proc.wait()
+
+          if os.environ.get("PYQT_OK") != "true":
+              print("PyQt6 absent after apt install failure; skipping offscreen smoke. Remaining P3 gates already ran.")
+              sys.exit(0)
+
+          try:
+              import PyQt6.QtWidgets  # noqa: F401
+          except ImportError:
+              sys.stderr.write("ERROR: python3-pyqt6 installed but PyQt6.QtWidgets import failed\n")
+              sys.exit(1)
+
+          env = os.environ.copy()
+          env["QT_QPA_PLATFORM"] = "offscreen"
+          proc = subprocess.Popen(
+              [sys.executable, "ui/preceptor-panel"],
+              env=env,
+              stdout=subprocess.DEVNULL,
+              stderr=subprocess.PIPE,
+          )
+          pid = proc.pid
+          started = time.time()
+          try:
+              deadline = started + 8
+              alive_seen = False
+              while time.time() < deadline:
+                  if any_listen(pid):
+                      sys.stderr.write("ERROR: panel process listened on TCP\n")
+                      sys.exit(1)
+                  rc = proc.poll()
+                  if rc is None:
+                      alive_seen = True
+                  else:
+                      err = b""
+                      if proc.stderr is not None:
+                          err = proc.stderr.read() or b""
+                      sys.stderr.write("ERROR: offscreen panel exited during smoke window\n")
+                      sys.stderr.write(err.decode("utf-8", "replace"))
+                      sys.exit(1)
+                  time.sleep(0.02)
+              if not alive_seen:
+                  sys.stderr.write("ERROR: offscreen panel never stayed alive\n")
+                  sys.exit(1)
+              if any_listen(pid):
+                  sys.stderr.write("ERROR: panel process listened on TCP\n")
+                  sys.exit(1)
+              print("offscreen smoke + zero TCP listen: PASS")
+          finally:
+              teardown(proc)
+          PY
+          echo "P3 artifact tag ${GITHUB_SHA}"
+
+  p4-deploy:
+    name: P4 — manual desktop release gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [p3-build-blackbox]
+    if: github.event_name == 'workflow_dispatch'
+    steps:
+      - name: Manual gate
+        run: |
+          echo "Manual release gate approved for preceptor-panel"
+          echo "Desktop package only. No ISO rebuild. No LAN/WAN DAST. No dummy HTTP."
