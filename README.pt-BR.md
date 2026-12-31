@@ -39,7 +39,7 @@ Selecionar uma linha preenche o painel de detalhe formatado. O painel mostra o t
 
 Cada seção guarda o próprio subtítulo no cabeçalho e uma linha de status abaixo das páginas. A Visão geral informa o gate agregado e a contagem de achados. Uma página de módulo informa aquele gate e o número de linhas, ou o texto de espera e erro enquanto o scan está pendente.
 
-O locale padrão é português (PT-BR). O botão da barra ou `Ctrl+L` troca os rótulos para inglês. `F5` varre de novo a seção atual. A abertura executa Varrer tudo. Varrer tudo fica no cabeçalho como botão secundário. Varrer numa página de módulo é a ação primária.
+O locale padrão é português (PT-BR). O botão da barra ou `Ctrl+L` troca chrome, achados, evidências, recomendações e planos para inglês. `F5` varre de novo a seção atual. A abertura executa Varrer tudo. Varrer tudo fica no cabeçalho como botão secundário. Varrer numa página de módulo é a ação primária.
 
 ```mermaid
 flowchart LR

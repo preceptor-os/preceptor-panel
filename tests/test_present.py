@@ -65,12 +65,67 @@ class PresentTests(unittest.TestCase):
             if row.title != "vm.swappiness":
                 self.assertNotEqual(pt.title, row.title, check_id)
 
-    def test_cve_text_is_not_invented_on_locale_toggle(self) -> None:
+    def test_cve_en_overlay_hides_portuguese_finding_text(self) -> None:
         snap = adapt_cve(_load("cve-scan-templar.json"))
         row = snap.findings[0]
-        self.assertEqual(localize_finding(row, "en").title, row.title)
-        self.assertEqual(localize_finding(row, "pt").title, row.title)
-        self.assertEqual(localize_finding(row, "en").recommendation, row.recommendation)
+        en = localize_finding(row, "en")
+        pt = localize_finding(row, "pt")
+        en_blob = " ".join([en.title, en.recommendation, en.detail])
+        pt_blob = " ".join([pt.title, pt.recommendation, pt.detail])
+        for token in ("legado", "Remover /opt/antigravity-ide", "motor Electron EOL", "exposto"):
+            self.assertNotIn(token, en_blob)
+        self.assertIn("legado", pt_blob)
+        self.assertIn("Remover /opt/antigravity-ide", pt.recommendation)
+        self.assertIn("motor Electron EOL", pt.title)
+        self.assertIn("exposto", pt.title)
+
+    def test_perf_en_keeps_engine_text_and_pt_overlays(self) -> None:
+        snap = adapt_perf(_load("perf-scan-templar.json"))
+        row = next(item for item in snap.findings if item.id == "perf_bios_age")
+        en = localize_finding(row, "en")
+        pt = localize_finding(row, "pt")
+        self.assertEqual(en.title, row.title)
+        self.assertEqual(en.recommendation, row.recommendation)
+        self.assertEqual(en.detail, row.detail)
+        self.assertNotEqual(pt.title, row.title)
+        self.assertNotEqual(pt.recommendation, row.recommendation)
+
+    def test_drivers_pt_fixture_overlays_to_english(self) -> None:
+        snap = adapt_drivers(_load("drivers-scan-templar.json"))
+        for row in snap.findings:
+            en = localize_finding(row, "en")
+            blob = " ".join([en.title, en.detail, en.recommendation])
+            self.assertNotIn("enumerado", blob)
+            self.assertNotIn("presente", blob)
+            self.assertNotIn("ausente neste host", blob)
+
+    def test_cve_plan_en_hides_portuguese_steps(self) -> None:
+        plan = {
+            "helper_installed": True,
+            "full_upgrade_required": True,
+            "reboot_recommended": True,
+            "warning_note": (
+                "Este lote inclui pacotes críticos de boot/GPU. O plano protege /boot, "
+                "valida DKMS + initramfs e nunca força reboot automático."
+            ),
+            "steps": [
+                "1. Backup preventivo de /boot/vmlinuz-linux-cachyos e initramfs em /boot/backup-pre-update/",
+                "2. Full upgrade transacional `pacman -Syu` (18 pacote(s); snap-pac tira snapshot Btrfs pre/post automaticamente)",
+                "3. Validar compilação DKMS (`dkms status`) para todos os kernels e regenerar GRUB (`preceptor-grub-brand --sync`)",
+                "4. Validar integridade (`pacman -Qk` / 0 erros) — SEM forçar reboot automático",
+            ],
+            "safe_command": "pkexec /usr/local/libexec/preceptor-update-apply",
+        }
+        en = render_security_plan(plan, "en")
+        pt = render_security_plan(plan, "pt")
+        self.assertNotIn("Backup preventivo", en)
+        self.assertNotIn("nunca força reboot", en)
+        self.assertIn("Backup preventivo", pt)
+        self.assertIn("nunca força reboot", pt)
+        fixture = render_security_plan(_load("cve-scan-templar.json")["update_plan"], "en")
+        self.assertNotIn("Backup preventivo", fixture)
+        self.assertNotIn("nunca força reboot", fixture)
+        self.assertNotIn("tira snapshot", fixture)
 
     def test_detail_is_blocked_without_raw_key_dump(self) -> None:
         snap = adapt_perf(_load("perf-scan-templar.json"))

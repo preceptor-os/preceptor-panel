@@ -39,7 +39,7 @@ Selecting a row fills a formatted detail pane. The pane shows the title, then la
 
 Each section keeps its own header subtitle and a status line under the pages. Overview reports the aggregate gate and finding count. A module page reports that gate and row count, or wait and error text while a scan is pending.
 
-Default locale is Portuguese (PT-BR). The rail button or `Ctrl+L` switches labels to English. `F5` rescans the current section. Startup runs Scan all. Scan all sits in the header as a secondary button. Scan on a module page is the primary action.
+Default locale is Portuguese (PT-BR). The rail button or `Ctrl+L` switches chrome, findings, evidence, recommendations, and plans to English. `F5` rescans the current section. Startup runs Scan all. Scan all sits in the header as a secondary button. Scan on a module page is the primary action.
 
 ```mermaid
 flowchart LR

@@ -45,7 +45,7 @@ from preceptor_panel.contracts import (
     security_center_argv,
 )
 from preceptor_panel.decode import parse_drivers_apply, parse_single_object
-from preceptor_panel.findings_i18n import localize_findings
+from preceptor_panel.findings_i18n import localize_findings, localize_text
 from preceptor_panel.i18n import t
 from preceptor_panel.model import ModuleSnapshot, PanelFinding, SchemaError
 from preceptor_panel.normalize import aggregate_gate, count_status, overview_findings, sort_findings
@@ -1198,8 +1198,9 @@ class PanelWindow(QMainWindow):
             k = snap.kpis
             if key == "security":
                 card["meta"].setText(
-                    f"CRITICAL {k.get('critical_count', 0)}  ·  KEV {k.get('kev_count', 0)}  ·  "
-                    f"findings {k.get('finding_count', 0)}"
+                    f"{t(loc, 'kpi_critical')} {k.get('critical_count', 0)}  ·  "
+                    f"{t(loc, 'kpi_kev')} {k.get('kev_count', 0)}  ·  "
+                    f"{t(loc, 'kpi_findings').lower()} {k.get('finding_count', 0)}"
                 )
             elif key == "performance":
                 card["meta"].setText(
@@ -1250,29 +1251,10 @@ class PanelWindow(QMainWindow):
         self.perf_fail_value.setText(str(k.get("fail_count") or 0))
         self.perf_warn_value.setText(str(k.get("warn_count") or 0))
         self.perf_pass_value.setText(str(k.get("pass_count") or 0))
-        localized = localize_findings(sort_findings(snap.findings), loc)
         self.perf_table.set_rows(sort_findings(snap.findings), loc)
         plan = snap.raw.get("plan") if isinstance(snap.raw.get("plan"), dict) else {}
         rendered = render_perf_plan(plan, loc, helper_fail=bool(k.get("helper_fail"))) if plan else t(loc, "plan_empty")
-        if loc == "pt" and plan:
-            rendered = self._localize_perf_plan_text(rendered, localized)
         self.perf_plan.setPlainText(rendered)
-
-    def _localize_perf_plan_text(self, text: str, findings: list[PanelFinding]) -> str:
-        # Manual-only recommendations in the plan follow the same PT overlay as the table.
-        by_en: dict[str, str] = {}
-        raw = self.snapshots.get("performance")
-        if raw is None:
-            return text
-        originals = {row.id: row for row in raw.findings}
-        for row in findings:
-            original = originals.get(row.id)
-            if original is not None and original.recommendation and original.recommendation != row.recommendation:
-                by_en[original.recommendation] = row.recommendation
-        out = text
-        for english, portuguese in by_en.items():
-            out = out.replace(english, portuguese)
-        return out
 
     def _refresh_drivers(self) -> None:
         snap = self.snapshots.get("drivers")
@@ -1341,9 +1323,9 @@ class PanelWindow(QMainWindow):
         plan = snap.raw.get("plan") if isinstance(snap.raw.get("plan"), dict) else {}
         steps = plan.get("steps") or []
         step_lines = "\n".join(
-            f"{step.get('order', i)}. {step.get('detail')}"
+            f"{step.get('order', i)}. {localize_text(str(step.get('detail') or ''), self.locale)}"
             if isinstance(step, dict)
-            else str(step)
+            else localize_text(str(step), self.locale)
             for i, step in enumerate(steps, start=1)
         ) or "—"
         argv = perf_apply_argv(engine)
@@ -1396,7 +1378,9 @@ class PanelWindow(QMainWindow):
             return
         plan = snap.raw.get("plan") if isinstance(snap.raw.get("plan"), dict) else {}
         steps = plan.get("steps") or []
-        step_lines = "\n".join(f"- {step}" for step in steps) or self.drv_plan.toPlainText() or "—"
+        step_lines = "\n".join(
+            f"- {localize_text(str(step), self.locale)}" for step in steps
+        ) or self.drv_plan.toPlainText() or "—"
         argv = drivers_apply_argv(engine, self._drivers_lang())
         mutate_argv = gated_mutate_argv(
             lambda: self._ask_confirm(
