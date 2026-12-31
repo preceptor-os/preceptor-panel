@@ -5,3 +5,5 @@ walkthrough.md
 __pycache__/
 *.pyc
 .DS_Store
+core/target/
+native/build/

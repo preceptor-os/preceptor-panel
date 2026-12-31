@@ -1,0 +1,42 @@
+{
+  "boot-lts-fallback": {
+    "pt": "Kernel Fallback LTS no GRUB",
+    "en": "LTS fallback kernel in GRUB"
+  },
+  "boot-dkms": {
+    "pt": "Módulos DKMS (NVIDIA Open)",
+    "en": "DKMS modules (NVIDIA Open)"
+  },
+  "boot-grub-order": {
+    "pt": "Ordem Padrão GRUB (GRUB_TOP_LEVEL)",
+    "en": "Default GRUB order (GRUB_TOP_LEVEL)"
+  },
+  "boot-space": {
+    "pt": "Espaço & Backup em /boot",
+    "en": "Space and backup on /boot"
+  },
+  "runtime-ram-drift": {
+    "pt": "Integridade de Memória (Zero RAM Drift)",
+    "en": "Memory integrity (Zero RAM Drift)"
+  },
+  "hardening-btop-cap": {
+    "pt": "Capabilities (/usr/bin/btop)",
+    "en": "Capabilities (/usr/bin/btop)"
+  },
+  "hardening-sysctl": {
+    "pt": "Kernel Sysctl Hardening",
+    "en": "Kernel sysctl hardening"
+  },
+  "hardening-firewall": {
+    "pt": "Firewall do Host (nftables/firewalld)",
+    "en": "Host firewall (nftables/firewalld)"
+  },
+  "hardening-sshd": {
+    "pt": "Perímetro OpenSSH (:22)",
+    "en": "OpenSSH perimeter (:22)"
+  },
+  "runtime-systemd": {
+    "pt": "Serviços Systemd (System + User)",
+    "en": "Systemd services (System + User)"
+  }
+}

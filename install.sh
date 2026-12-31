@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Preceptor Panel installer.
-# Installs the unprivileged PyQt6 shell only.
+# Builds and installs the unprivileged Kirigami/QML window plus the Rust JSON core.
 # Does not install, rebuild, or vendor the CVE, Perf, or Drivers engines.
 # Does not install Polkit helpers; those belong to the engine repositories.
 set -euo pipefail
@@ -9,15 +9,20 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 USER_ONLY=0
 UNINSTALL=0
 
-LAUNCHER_SRC="${SCRIPT_DIR}/ui/preceptor-panel"
-PKG_SRC="${SCRIPT_DIR}/ui/preceptor_panel"
+CORE_MANIFEST="${SCRIPT_DIR}/core/Cargo.toml"
+NATIVE_SRC="${SCRIPT_DIR}/native"
+NATIVE_BUILD="${SCRIPT_DIR}/native/build"
+CORE_BIN_SRC="${SCRIPT_DIR}/core/target/release/preceptor-panel-core"
+NATIVE_BIN_SRC="${NATIVE_BUILD}/preceptor-panel"
 DESKTOP_SRC="${SCRIPT_DIR}/packaging/preceptor-panel.desktop"
 
 USER_BIN="${HOME}/.local/bin/preceptor-panel"
+USER_CORE="${HOME}/.local/bin/preceptor-panel-core"
 USER_LIB="${HOME}/.local/share/preceptor-panel"
 USER_DESKTOP="${HOME}/.local/share/applications/preceptor-panel.desktop"
 
 SYS_BIN="/usr/local/bin/preceptor-panel"
+SYS_CORE="/usr/local/bin/preceptor-panel-core"
 SYS_LIB="/usr/local/share/preceptor-panel"
 SYS_DESKTOP="/usr/share/applications/preceptor-panel.desktop"
 
@@ -27,12 +32,14 @@ Usage: ./install.sh [options]
 
 Options:
   --user         Install to ~/.local without sudo
-  --uninstall    Remove the panel launcher, package tree, and desktop entry
+  --uninstall    Remove the panel binaries and desktop entry
   -h, --help     Show this help message
 
 Engines are not installed by this script. preceptor-cve-center,
 preceptor-perf-center, and preceptor-drivers must already resolve on PATH
-or in the standard local prefixes. Distro package python-pyqt6 is required.
+or in the standard local prefixes. Build requires cargo, cmake, Qt6, and
+Kirigami (KF6). The installer writes preceptor-panel and
+preceptor-panel-core.
 EOF
 }
 
@@ -53,44 +60,80 @@ run_priv() {
   fi
 }
 
-write_wrapper() {
-  local dest="$1"
-  local launcher="$2"
-  local tmp
-  tmp="$(mktemp)"
-  cat > "$tmp" << EOF
-#!/usr/bin/env bash
-exec "${launcher}" "\$@"
-EOF
-  chmod 0755 "$tmp"
-  if [ "$USER_ONLY" -eq 1 ] || [ "$UNINSTALL" -eq 1 ]; then
-    mkdir -p "$(dirname "$dest")"
-    mv "$tmp" "$dest"
-  else
-    run_priv mkdir -p "$(dirname "$dest")"
-    run_priv install -D -o root -g root -m 0755 "$tmp" "$dest"
-    rm -f "$tmp"
+have_qt6() {
+  if command -v pkg-config >/dev/null 2>&1 && pkg-config --exists Qt6Core Qt6Gui Qt6Qml Qt6Quick; then
+    return 0
+  fi
+  if command -v qmake6 >/dev/null 2>&1; then
+    return 0
+  fi
+  if [ -d /usr/lib/cmake/Qt6 ] || [ -d /usr/lib64/cmake/Qt6 ] || [ -d /usr/local/lib/cmake/Qt6 ]; then
+    return 0
+  fi
+  return 1
+}
+
+have_kirigami() {
+  local prefix
+  for prefix in \
+    /usr/lib/cmake/KF6Kirigami \
+    /usr/lib64/cmake/KF6Kirigami \
+    /usr/local/lib/cmake/KF6Kirigami \
+    /usr/lib/x86_64-linux-gnu/cmake/KF6Kirigami
+  do
+    if [ -f "${prefix}/KF6KirigamiConfig.cmake" ]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+require_build_tools() {
+  if ! command -v cargo >/dev/null 2>&1; then
+    echo "ERROR: cargo is required to build preceptor-panel-core." >&2
+    exit 2
+  fi
+  if ! command -v cmake >/dev/null 2>&1; then
+    echo "ERROR: cmake is required to build the Kirigami window." >&2
+    exit 2
+  fi
+  if ! have_qt6; then
+    echo "ERROR: Qt6 development files are required (Qt6 Core/Gui/Qml/Quick)." >&2
+    exit 2
+  fi
+  if ! have_kirigami; then
+    echo "ERROR: KF6 Kirigami development files are required." >&2
+    exit 2
   fi
 }
 
-install_tree() {
-  local lib_dst="$1"
+build_artifacts() {
+  echo "Building preceptor-panel-core..."
+  cargo build --manifest-path "$CORE_MANIFEST" --release --locked
+  echo "Building native preceptor-panel..."
+  cmake -S "$NATIVE_SRC" -B "$NATIVE_BUILD" -DCMAKE_BUILD_TYPE=Release
+  cmake --build "$NATIVE_BUILD"
+  if [ ! -x "$CORE_BIN_SRC" ]; then
+    echo "ERROR: core binary missing after build: core/target/release/preceptor-panel-core" >&2
+    exit 2
+  fi
+  if [ ! -x "$NATIVE_BIN_SRC" ]; then
+    echo "ERROR: native binary missing after build: native/build/preceptor-panel" >&2
+    exit 2
+  fi
+}
+
+install_binaries() {
+  local bin_dst="$1"
+  local core_dst="$2"
   if [ "$USER_ONLY" -eq 1 ]; then
-    mkdir -p "$lib_dst"
-    install -Dm755 "$LAUNCHER_SRC" "${lib_dst}/preceptor-panel"
-    rm -rf "${lib_dst}/preceptor_panel"
-    cp -a "$PKG_SRC" "${lib_dst}/preceptor_panel"
-    find "$lib_dst" -type d -name '__pycache__' -prune -exec rm -rf {} +
+    mkdir -p "$(dirname "$bin_dst")"
+    install -Dm755 "$NATIVE_BIN_SRC" "$bin_dst"
+    install -Dm755 "$CORE_BIN_SRC" "$core_dst"
   else
-    run_priv mkdir -p "$lib_dst"
-    run_priv install -D -o root -g root -m 0755 "$LAUNCHER_SRC" "${lib_dst}/preceptor-panel"
-    run_priv rm -rf "${lib_dst}/preceptor_panel"
-    run_priv cp -a "$PKG_SRC" "${lib_dst}/preceptor_panel"
-    run_priv find "$lib_dst" -type d -name '__pycache__' -prune -exec rm -rf {} +
-    run_priv chown -R root:root "$lib_dst"
-    run_priv find "$lib_dst" -type d -exec chmod 0755 {} +
-    run_priv find "$lib_dst" -type f -name '*.py' -exec chmod 0644 {} +
-    run_priv chmod 0755 "${lib_dst}/preceptor-panel"
+    run_priv mkdir -p "$(dirname "$bin_dst")"
+    run_priv install -D -o root -g root -m 0755 "$NATIVE_BIN_SRC" "$bin_dst"
+    run_priv install -D -o root -g root -m 0755 "$CORE_BIN_SRC" "$core_dst"
   fi
 }
 
@@ -106,10 +149,10 @@ refresh_desktop_db() {
 
 if [ "$UNINSTALL" -eq 1 ]; then
   echo "Removing Preceptor Panel..."
-  rm -f "$USER_BIN" "$USER_DESKTOP"
+  rm -f "$USER_BIN" "$USER_CORE" "$USER_DESKTOP"
   rm -rf "$USER_LIB"
   if [ "$USER_ONLY" -eq 0 ]; then
-    run_priv rm -f "$SYS_BIN" "$SYS_DESKTOP"
+    run_priv rm -f "$SYS_BIN" "$SYS_CORE" "$SYS_DESKTOP"
     run_priv rm -rf "$SYS_LIB"
   fi
   refresh_desktop_db
@@ -117,40 +160,34 @@ if [ "$UNINSTALL" -eq 1 ]; then
   exit 0
 fi
 
-if [ ! -f "$LAUNCHER_SRC" ]; then
-  echo "ERROR: launcher missing: ui/preceptor-panel" >&2
+if [ ! -f "$CORE_MANIFEST" ]; then
+  echo "ERROR: core manifest missing: core/Cargo.toml" >&2
   exit 2
 fi
-if [ ! -d "$PKG_SRC" ]; then
-  echo "ERROR: package missing: ui/preceptor_panel/" >&2
+if [ ! -f "${NATIVE_SRC}/CMakeLists.txt" ]; then
+  echo "ERROR: native CMakeLists missing: native/CMakeLists.txt" >&2
   exit 2
 fi
 if [ ! -f "$DESKTOP_SRC" ]; then
   echo "ERROR: desktop entry missing: packaging/preceptor-panel.desktop" >&2
   exit 2
 fi
-if ! command -v python3 >/dev/null 2>&1; then
-  echo "ERROR: python3 is required." >&2
-  exit 2
-fi
-if ! python3 -c "import PyQt6.QtWidgets" >/dev/null 2>&1; then
-  echo "ERROR: PyQt6 is required (install the distro package python-pyqt6)." >&2
-  exit 2
-fi
+
+require_build_tools
 
 echo "This installer does not install or rebuild engine binaries."
 echo "Ensure preceptor-cve-center, preceptor-perf-center, and preceptor-drivers already resolve locally."
 
+build_artifacts
+
 if [ "$USER_ONLY" -eq 1 ]; then
   echo "Installing in user-only mode under ${HOME}/.local ..."
-  install_tree "$USER_LIB"
-  write_wrapper "$USER_BIN" "${USER_LIB}/preceptor-panel"
+  install_binaries "$USER_BIN" "$USER_CORE"
   install -Dm644 "$DESKTOP_SRC" "$USER_DESKTOP"
 else
   echo "Installing system-wide (requires root/sudo)..."
   USER_ONLY=0
-  install_tree "$SYS_LIB"
-  write_wrapper "$SYS_BIN" "${SYS_LIB}/preceptor-panel"
+  install_binaries "$SYS_BIN" "$SYS_CORE"
   run_priv install -D -o root -g root -m 0644 "$DESKTOP_SRC" "$SYS_DESKTOP"
 fi
 

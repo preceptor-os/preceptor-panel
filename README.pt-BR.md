@@ -1,10 +1,8 @@
 # Painel Preceptor (`preceptor-panel`)
 
-[![Repositório](https://img.shields.io/badge/Preceptor_OS-Painel_do_Host-D11F2C?style=for-the-badge)](https://github.com/preceptor-os/preceptor-panel)
-[![Desktop](https://img.shields.io/badge/PyQt6-Obsidian_Crimson-171A20?style=for-the-badge)](#identidade)
-[![Licença: MIT](https://img.shields.io/badge/Licenca-MIT-282C35?style=for-the-badge)](./LICENSE)
+Janela nativa sem privilégio para achados do host vindos dos motores CVE, Perf e Drivers. Versão `0.1.0`.
 
-Janela PyQt6 sem privilégio para achados do host vindos do motor CVE, do motor Perf e do motor Drivers. Versão `0.1.0`.
+O Caminho A é o runtime nativo. A janela é Kirigami/QML sobre um host C++. Scan e ocultação ficam na crate Rust `preceptor-panel-core`. PyQt6 deixou de ser o runtime.
 
 Documentação em inglês: [README.md](./README.md).
 
@@ -15,89 +13,112 @@ Este repositório entrega só o painel. Os motores ficam nos repositórios próp
 | Binário | Papel | Repositório |
 | :--- | :--- | :--- |
 | `preceptor-cve-center` | Scan CVE com CISA KEV e checks de saúde de boot | [preceptor-cve-center](https://github.com/preceptor-os/preceptor-cve-center) |
-| `preceptor-perf-center` | Scan de desempenho e apply ou revert confirmado | [preceptor-perf-center](https://github.com/preceptor-os/preceptor-perf-center) |
-| `preceptor-drivers` | Inventário offline de hardware e apply confirmado | [preceptor-drivers](https://github.com/preceptor-os/preceptor-drivers) |
-| `preceptor-security-center` | Janela de apply CVE (irmã do motor CVE) | [preceptor-cve-center](https://github.com/preceptor-os/preceptor-cve-center) |
+| `preceptor-perf-center` | Scan de desempenho | [preceptor-perf-center](https://github.com/preceptor-os/preceptor-perf-center) |
+| `preceptor-drivers` | Inventário offline de hardware | [preceptor-drivers](https://github.com/preceptor-os/preceptor-drivers) |
 
-As CLIs dos motores continuam sendo a interface do operador. O painel executa esses binários com uma lista de argv travada e interpreta JSON. O código dos motores permanece nos repositórios dos motores.
+As CLIs dos motores continuam sendo a interface do operador para apply e revert. O painel pede ao `preceptor-panel-core` para executar os verbos de scan com uma lista de argv travada e interpretar JSON. O código dos motores permanece nesses repositórios.
+
+---
+
+## Runtime
+
+| Camada | Caminho | Papel |
+| :--- | :--- | :--- |
+| Launcher | [`ui/preceptor-panel`](./ui/preceptor-panel) | Script shell que executa `native/build/preceptor-panel` |
+| Host | [`native/src/main.cpp`](./native/src/main.cpp), [`native/src/panelcontroller.cpp`](./native/src/panelcontroller.cpp) | Processo Qt 6 + KF6 Kirigami; inicia o core com `QProcess` |
+| UI | [`native/qml/`](./native/qml/) | Barra lateral, busca, categorias, página de conteúdo |
+| Core | [`core/`](./core/) | `preceptor-panel-core` executa scan e snapshot, depois hide e unhide |
+
+```mermaid
+flowchart LR
+    Launcher[ui/preceptor-panel]
+    Host[native/build/preceptor-panel]
+    Core[preceptor-panel-core]
+    CVE[preceptor-cve-center]
+    Perf[preceptor-perf-center]
+    Drv[preceptor-drivers]
+    Disk["config XDG: last-scan.json e hidden.json"]
+    Launcher --> Host
+    Host -->|"scan / snapshot / hide / unhide"| Core
+    Core -->|"scan --json"| CVE
+    Core -->|"scan --json"| Perf
+    Core -->|"--offline --json --lang scan"| Drv
+    Core --> Disk
+```
+
+A busca do host por `preceptor-panel-core` começa ao lado do binário nativo, depois confere `core/target/release` e `core/target/debug` no checkout, depois o `PATH`.
 
 ---
 
 ## Janela
 
-Quatro páginas ficam na barra. Visão geral vem primeiro, depois Segurança, depois Desempenho, depois Drivers.
+A navegação segue o Plasma System Settings do KDE. A barra lateral à esquerda guarda a busca e as linhas de categoria. A página de conteúdo fica à direita.
 
-A Visão geral mostra o gate agregado (`LIMPO`, `ATENCAO`, `BLOQUEADO` ou `PARCIAL`) com as contagens FAIL/WARN/PASS e um cartão por módulo. A tabela unificada é Achado / Recomendação; a Visão geral também imprime Módulo, e cada linha guarda Status e Severidade.
+Categorias: Visão geral, Segurança, Desempenho, Drivers, Ocultos.
 
-Segurança lista achados CVE e checks de saúde. As contagens CRITICAL e KEV ficam acima da tabela Achado / Recomendação. O plano de update CVE é texto só de leitura. Abrir Security Center inicia `preceptor-security-center`.
+A busca da barra lateral filtra rótulos de categoria e o texto do achado. `Ctrl+F` foca o campo de busca.
 
-Desempenho usa a mesma tabela Achado / Recomendação e mostra o plano de apply. Aplicar e Reverter permanecem fechados até existir um scan com schema válido. O apply também fecha quando a confiança do helper está `FAIL`.
+A Visão geral mostra o gate agregado (`LIMPO`, `ATENCAO`, `BLOQUEADO` ou `PARCIAL`) com as contagens FAIL / WARN / PASS, uma linha por módulo e a lista unificada de achados. Cada página de módulo mostra o gate daquele módulo e os achados da seção. Ocultos lista os achados que o operador ocultou.
 
-Drivers executa um scan offline. Lookup e Plano são botões separados. Aplicar permanece fechado até existir um scan com schema válido.
+A faixa de KPIs aparece em todas as páginas, exceto Ocultos: FAIL, WARN, PASS, CRÍTICAS, KEV, OCULTOS. Achado oculto sai do gate e desses KPIs até ser reexibido.
 
-Selecionar uma linha preenche o painel de detalhe formatado. O painel mostra o título e, em campos rotulados, status, severidade, módulo, id, evidência e recomendação.
+Selecionar uma linha abre o painel de detalhe. O painel mostra status, severidade, módulo, id, evidência e recomendação. Linhas ocultas também mostram o motivo.
 
-Cada seção guarda o próprio subtítulo no cabeçalho e uma linha de status abaixo das páginas. A Visão geral informa o gate agregado e a contagem de achados. Uma página de módulo informa aquele gate e o número de linhas, ou o texto de espera e erro enquanto o scan está pendente.
+O locale padrão é português (`pt`). O botão da barra lateral ou `Ctrl+L` troca o chrome e os achados para inglês. O texto do achado e os rótulos de motivo seguem o locale. `F5` executa Varrer tudo. A abertura carrega o último snapshot e em seguida executa Varrer tudo. Varrer numa página de módulo hoje dispara o mesmo scan completo de Varrer tudo.
 
-O locale padrão é português (PT-BR). O botão da barra ou `Ctrl+L` troca chrome, achados, evidências, recomendações e planos para inglês. `F5` varre de novo a seção atual. A abertura executa Varrer tudo. Varrer tudo fica no cabeçalho como botão secundário. Varrer numa página de módulo é a ação primária.
+Ocultar abre um diálogo. O motivo padrão é `vendor_wait` (`Aguardando atualização do fabricante` em português, `Waiting for vendor update` em inglês). O diálogo também oferece `accepted`, `deferred` e `false_positive`. Confirmar grava o registro de ocultação. Cancelar deixa o registro inalterado. Ocultos lista cada achado oculto com Reexibir.
 
-```mermaid
-flowchart LR
-    Panel[preceptor-panel]
-    CVE[preceptor-cve-center]
-    Perf[preceptor-perf-center]
-    Drv[preceptor-drivers]
-    Sec[preceptor-security-center]
-    Panel -->|"scan --json"| CVE
-    Panel -->|"scan --json / apply --confirm / revert --confirm"| Perf
-    Panel -->|"--offline --json scan lookup plan apply --yes"| Drv
-    Panel -->|"arranque destacado"| Sec
-```
+---
+
+## Ocultar e persistência
+
+Ocultar não apaga o achado do scan do motor. O core guarda a sobreposição de ocultos e reconstrói o snapshot a partir do último scan mais essa sobreposição.
+
+| Arquivo | Caminho | Modo |
+| :--- | :--- | :--- |
+| Sobreposição de ocultos | `$XDG_CONFIG_HOME/preceptor-panel/hidden.json`, ou `~/.config/preceptor-panel/hidden.json` quando `XDG_CONFIG_HOME` não está definido | arquivo `0600`, diretório `0700` |
+| Cache do último scan | o mesmo diretório, `last-scan.json` | arquivo `0600`, diretório `0700` |
+
+A gravação fica no diretório de configuração do usuário. O painel não precisa de root para ocultar ou reexibir.
+
+Um scan posterior ainda coleta o achado nos motores. Se o achado continua em `hidden.json`, permanece em Ocultos e fora do gate e dos KPIs.
 
 ---
 
 ## Invariantes
 
-1. Os scans chamam os verbos JSON dos motores e não gravam estado no host. Os verbos de leitura de Drivers sempre passam `--offline`.
-2. Aplicar e Reverter em Desempenho, mais Aplicar em Drivers, abrem um diálogo com o plano e o argv exato. Depois de Sim o painel executa `preceptor-perf-center apply --confirm`, `preceptor-perf-center revert --confirm` ou `preceptor-drivers --offline --json apply --yes`. Cancelar deixa o host inalterado.
-3. A seção Segurança mostra o plano de update CVE. O apply completo de CVE é encaminhado a `preceptor-security-center`.
-4. O painel é um processo PyQt6. A I/O com os motores usa `subprocess` com lista de argv. O binário do painel não embute Electron e não abre porta TCP. Também não invoca `pkexec`. Helpers privilegiados, quando um motor precisa deles, pertencem aos repositórios dos motores.
-5. Recusa de schema falha fechada. Relatórios CVE e Perf exigem `schema_version` `"1.0.0"`. Um scan Perf também exige `read_only: true`. Relatórios Drivers exigem `schema_version` inteiro `1`. Relatório recusado marca o módulo `PARCIAL`.
-6. `install.sh` copia o launcher do painel, a árvore do pacote e a entrada desktop. Motores e helpers Polkit ficam fora deste instalador.
+1. Os scans chamam os verbos JSON dos motores e não gravam estado de pacote ou driver no host. O scan de Drivers sempre passa `--offline`.
+2. A janela nativa executa scan e snapshot, depois oculta e reexibe. Apply e revert ficam nas CLIs dos motores.
+3. Recusa de schema falha fechada. Relatórios CVE e Perf exigem `schema_version` `"1.0.0"`. Um scan Perf também exige `read_only: true`. Relatórios Drivers exigem `schema_version` inteiro `1`. Relatório recusado marca o módulo `PARCIAL`. O host aceita snapshot do core só quando `schema_version` é o inteiro `1`.
+4. O processo do painel é o host C++ Kirigami. Electron está ausente. O processo não abre porta TCP e não invoca `pkexec`. Helpers privilegiados, quando um motor precisa deles, pertencem aos repositórios dos motores.
+5. Overrides de motor precisam ser executáveis locais absolutos. URLs e literais RFC1918 no caminho do motor são recusados.
 
 ---
 
 ## Identidade
 
-Tokens Obsidian/Crimson em [`ui/preceptor_panel/theme.py`](./ui/preceptor_panel/theme.py):
+Os tokens Obsidian/Crimson convivem com o layout de navegação Plasma:
 
-| Token | Valor |
-| :--- | :--- |
-| Fundo | `#171A20` |
-| Cartão | `#11141B` |
-| Hairline | `#2B3242` |
-| Acento | `#D11F2C` |
-| Eyebrow | `#E02432` |
-| Botão primário | `#C82330` |
-| Texto | `#ECEAE4` |
-
-O ícone da janela carrega `/usr/share/icons/hicolor/scalable/apps/preceptor-logo.svg` ou o PNG 512x512 quando esses arquivos existem.
+| Token | Valor | Onde |
+| :--- | :--- | :--- |
+| Fundo | `#171A20` | janela e página de conteúdo |
+| Cartão / barra lateral | `#11141B` | barra lateral, linhas de achado, células de KPI, painel de detalhe |
+| Hairline | `#2B3242` | bordas e o divisor da barra lateral |
+| Acento | `#D11F2C` | destaque, linha selecionada, marcador de categoria |
+| Eyebrow | `#E02432` | rótulo `PRECEPTOR OS` |
+| Texto | `#ECEAE4` | texto de corpo |
+| Estilo Qt | `org.kde.desktop` | definido em [`native/src/main.cpp`](./native/src/main.cpp) |
 
 ---
 
 ## Pré-requisitos
 
 - Sessão desktop Linux com display
-- `python3`
-- Pacote da distro `python-pyqt6`
-- Motores resolvíveis `preceptor-cve-center`, `preceptor-perf-center` e `preceptor-drivers`
-- `preceptor-security-center` opcional para apply CVE
-
-Em Arch Linux / CachyOS / Preceptor OS:
-
-```bash
-sudo pacman -S --needed python-pyqt6
-```
+- Toolchain Rust (`cargo`)
+- CMake 3.16 ou mais novo e compilador C++17
+- Módulos Qt 6 Core, Gui, Qml, Quick
+- KDE Frameworks 6 Kirigami
+- Motores resolvíveis listados na tabela do início deste arquivo
 
 Motor ausente deixa esse módulo `PARCIAL`. Os outros módulos ainda varrem.
 
@@ -108,62 +129,98 @@ Motor ausente deixa esse módulo `PARCIAL`. Os outros módulos ainda varrem.
 A partir de um clone deste repositório:
 
 ```bash
-python3 ui/preceptor-panel
+cargo build --release --manifest-path core/Cargo.toml && cmake -S native -B native/build && cmake --build native/build && ./ui/preceptor-panel
 ```
 
-`--help` imprime `Usage: preceptor-panel` e sai com `0`.
+Se `native/build/preceptor-panel` estiver ausente, o launcher imprime a linha de build do cmake e sai com `1`.
 
-Instalação de utilizador e arranque pelo `PATH` (`~/.local/bin` precisa estar no `PATH`):
+`--help` no binário nativo ou no launcher imprime o uso do Qt, incluindo `--verify-shots <dir>`, e sai com `0` quando há display ou `QT_QPA_PLATFORM=offscreen`.
+
+CLI do core, depois do build release:
 
 ```bash
-./install.sh --user && preceptor-panel
+./core/target/release/preceptor-panel-core --help
+./core/target/release/preceptor-panel-core scan --json --lang pt
+./core/target/release/preceptor-panel-core snapshot --json --lang en
+./core/target/release/preceptor-panel-core hide --module security --id FINDING_ID
+./core/target/release/preceptor-panel-core unhide --module security --id FINDING_ID
+./core/target/release/preceptor-panel-core hide-list --json
 ```
+
+`scan` e `snapshot` exigem `--json`. `--lang` aceita `pt` ou `en`. `hide` usa `--reason` padrão `vendor_wait`.
 
 ---
 
 ## Instalação
 
+[`install.sh`](./install.sh) compila a janela Kirigami e o `preceptor-panel-core`, depois instala esses dois binários e a entrada desktop. O build exige `cargo`, `cmake`, Qt 6 Core/Gui/Qml/Quick e KF6 Kirigami. O QML entra compilado em `preceptor-panel`. O script não instala os motores CVE, Perf ou Drivers.
+
+Instalação de usuário, sem root:
+
 ```bash
-./install.sh --help
+./install.sh --user
 ```
 
-| Modo | Comando | Layout |
-| :--- | :--- | :--- |
-| Utilizador | `./install.sh --user` | `~/.local/bin/preceptor-panel`, `~/.local/share/preceptor-panel/`, `~/.local/share/applications/preceptor-panel.desktop` |
-| Sistema | `./install.sh` | `/usr/local/bin/preceptor-panel`, `/usr/local/share/preceptor-panel/`, `/usr/share/applications/preceptor-panel.desktop` (root ou `sudo`) |
-| Desinstalar utilizador | `./install.sh --user --uninstall` | Remove o layout de utilizador |
-| Desinstalar ambos | `./install.sh --uninstall` | Remove o layout de utilizador e, com root ou `sudo`, o layout de sistema |
+| Artefato | Caminho |
+| :--- | :--- |
+| Janela | `~/.local/bin/preceptor-panel` |
+| Core | `~/.local/bin/preceptor-panel-core` |
+| Entrada desktop | `~/.local/share/applications/preceptor-panel.desktop` |
 
-A entrada desktop é [`packaging/preceptor-panel.desktop`](./packaging/preceptor-panel.desktop) (`Exec=preceptor-panel`, `Icon=preceptor-logo`).
+Coloque `~/.local/bin` no `PATH` para o `Exec=preceptor-panel` da entrada desktop resolver. O binário instalado da janela é `preceptor-panel`. O launcher do checkout [`ui/preceptor-panel`](./ui/preceptor-panel) continua executando `native/build/preceptor-panel`.
+
+A instalação no sistema usa root ou `sudo`:
+
+```bash
+./install.sh
+```
+
+| Artefato | Caminho |
+| :--- | :--- |
+| Janela | `/usr/local/bin/preceptor-panel` |
+| Core | `/usr/local/bin/preceptor-panel-core` |
+| Entrada desktop | `/usr/share/applications/preceptor-panel.desktop` |
+
+```bash
+./install.sh --help
+./install.sh --user --uninstall
+./install.sh --uninstall
+```
+
+`--user --uninstall` remove os prefixos de usuário. `--uninstall` sem `--user` também remove os prefixos de sistema.
+
+Entrada desktop: [`packaging/preceptor-panel.desktop`](./packaging/preceptor-panel.desktop) (`Exec=preceptor-panel`, `Icon=preceptor-logo`).
 
 ---
 
 ## Resolução dos motores
 
-Ordem de procura de cada motor:
+Ordem de procura de cada motor, implementada em [`core/src/resolve.rs`](./core/src/resolve.rs):
 
-1. Override de ambiente, se definido: `PRECEPTOR_CVE_ENGINE`, `PRECEPTOR_PERF_ENGINE`, `PRECEPTOR_DRIVERS_ENGINE`, `PRECEPTOR_SECURITY_CENTER`
+1. Override de ambiente, se definido: `PRECEPTOR_CVE_ENGINE` para CVE, `PRECEPTOR_PERF_ENGINE` para Perf, `PRECEPTOR_DRIVERS_ENGINE` para Drivers
 2. Clone irmão `target/release/<binário>` ao lado deste repositório
 3. `/usr/bin`, `/usr/local/bin`, `~/.local/bin`
 4. `PATH`
 
-O override precisa ser um executável local absoluto. URLs são recusadas. A home vem de `Path.home()`.
+O override precisa ser um executável local absoluto. URLs são recusadas.
+
+| Variável | Padrão |
+| :--- | :--- |
+| `PRECEPTOR_CVE_ENGINE` | indefinida; busca do resolvedor |
+| `PRECEPTOR_PERF_ENGINE` | indefinida; busca do resolvedor |
+| `PRECEPTOR_DRIVERS_ENGINE` | indefinida; busca do resolvedor |
+| `XDG_CONFIG_HOME` | indefinida; ocultos e último scan vão para `~/.config/preceptor-panel/` |
+| `HOME` | obrigatória quando `XDG_CONFIG_HOME` não está definida |
 
 ---
 
-## Argv que o painel executa
+## Argv que o core executa
 
 | Ação | Argv | Tempo limite |
 | :--- | :--- | :--- |
 | Scan de segurança | `preceptor-cve-center scan --json` | 90 s |
 | Scan de desempenho | `preceptor-perf-center scan --json` | 30 s |
-| Scan de drivers | `preceptor-drivers --offline --json scan` | 30 s |
-| Lookup de drivers | `preceptor-drivers --offline --json lookup` | 30 s |
-| Plano de drivers | `preceptor-drivers --offline --json plan` | 30 s |
-| Apply de desempenho | `preceptor-perf-center apply --confirm` | 180 s |
-| Revert de desempenho | `preceptor-perf-center revert --confirm` | 180 s |
-| Apply de drivers | `preceptor-drivers --offline --json apply --yes` | 180 s |
-| Abrir Security Center | `preceptor-security-center` | destacado |
+| Scan de drivers | `preceptor-drivers --offline --json --lang <pt\|en> scan` | 30 s |
 
 O uso da CLI continua documentado nos repositórios dos motores, incluindo flags e contratos de helper.
 
@@ -171,28 +228,67 @@ O uso da CLI continua documentado nos repositórios dos motores, incluindo flags
 
 ## Testes
 
-Sem display:
+Suíte nativa, sem display:
 
 ```bash
-python3 -m py_compile ui/preceptor-panel
-find ui/preceptor_panel -name '*.py' -print0 | xargs -0 python3 -m py_compile
-python3 -m unittest discover -s tests -p 'test_*.py' -v
+cargo test --manifest-path core/Cargo.toml --locked
 ```
+
+Os testes Python em [`tests/`](./tests/) permanecem como suíte residual dos adapters `preceptor_panel` anteriores.
+
+GitHub Actions ([`.github/workflows/ci.yml`](./.github/workflows/ci.yml)) e GitLab CI ([`.gitlab-ci.yml`](./.gitlab-ci.yml)) executam `cargo test --manifest-path core/Cargo.toml --locked`. Quando `ui/preceptor_panel` ainda está presente, esses jobs também compilam esse pacote residual e rodam `tests/`. O P3 compila `preceptor-panel-core` com `--locked` e tenta o build CMake do Kirigami. Se o Kirigami faltar no runner, o P3 degrada para smoke CLI do core: `hide-list --json` e a checagem de que o processo não abre porta TCP.
 
 ---
 
 ## Layout
 
 ```
-install.sh
-packaging/preceptor-panel.desktop
+core/Cargo.toml
+core/src/
+core/i18n/
+core/tests/
+native/CMakeLists.txt
+native/src/
+native/qml/
 ui/preceptor-panel
-ui/preceptor_panel/
-tests/
+packaging/preceptor-panel.desktop
+tests/fixtures/
+install.sh
 LICENSE
 README.md
 README.pt-BR.md
 ```
+
+`ui/preceptor_panel/` permanece no disco como o pacote PyQt6 anterior. O launcher não importa essa árvore.
+
+---
+
+## Estado
+
+| Item | Estado |
+| :--- | :--- |
+| Janela nativa Kirigami/QML no host C++ com o core Rust | implementado |
+| Barra lateral Plasma com busca e categorias; página de conteúdo à direita | implementado |
+| Locale `pt` padrão; troca para inglês; achados seguem o locale | implementado |
+| Ocultar com padrão `vendor_wait`; lista Ocultos; Reexibir; persistência na config do usuário | implementado |
+| Scan mantém achados ocultos na sobreposição | implementado |
+| Abertura no checkout via cargo, cmake, `./ui/preceptor-panel` | implementado |
+| `install.sh` nativo (`--user` grava em `~/.local` sem root) | implementado |
+| CI: `cargo test --locked`; build Kirigami, ou smoke CLI do core quando o Kirigami falta | implementado |
+| Apply / revert a partir da janela do painel | ausente na janela nativa |
+
+---
+
+## Changelog
+
+### 2026-12-31
+
+- Documentado o Caminho A como runtime nativo Kirigami/QML + host C++ + `preceptor-panel-core`.
+- Registrado que PyQt6 deixou de ser o runtime.
+- Documentados ocultar e Reexibir. Locale e persistência na config do usuário também entram.
+- Documentado o `install.sh` nativo: cargo, cmake, Qt 6, Kirigami; instala `preceptor-panel` e `preceptor-panel-core`; `--user` sem root.
+- Documentado o CI: `cargo test --locked`, tentativa de build Kirigami, smoke CLI do core quando o Kirigami falta no runner.
+- O comando da suíte nativa agora inclui `--locked`.
 
 ---
 

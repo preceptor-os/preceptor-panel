@@ -1,0 +1,18 @@
+{
+  "vendor_wait": {
+    "pt": "Aguardando atualização do fabricante",
+    "en": "Waiting for vendor update"
+  },
+  "accepted": {
+    "pt": "Risco aceito",
+    "en": "Accepted risk"
+  },
+  "deferred": {
+    "pt": "Adiado",
+    "en": "Deferred"
+  },
+  "false_positive": {
+    "pt": "Falso positivo",
+    "en": "False positive"
+  }
+}

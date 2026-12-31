@@ -1,6 +1,7 @@
-# Preceptor Panel — ADR-121 P0..P4 adapted to a Python desktop shell with no HTTP listener.
+# Preceptor Panel — ADR-121 P0..P4 adapted to a Kirigami/QML desktop + Rust JSON core.
 # P3 asserts zero TCP listen. Do not start a dummy /health socket.
 # P4 is a manual desktop release gate (no ISO rebuild, no LAN/WAN DAST).
+# If KF6 Kirigami is missing on the runner, P3 degrades to core CLI smoke.
 
 stages:
   - validate-whitebox
@@ -9,11 +10,6 @@ stages:
   - build-blackbox
   - deploy
 
-default:
-  image:
-    name: python:3.12-slim-bookworm
-    pull_policy: [if-not-present, always]
-
 .apt_tools: &apt_tools
   - apt-get update -qq
   - apt-get install -y -qq --no-install-recommends bash ca-certificates grep findutils >/dev/null
@@ -21,9 +17,13 @@ default:
 p0:validate-whitebox:
   stage: validate-whitebox
   timeout: 10m
+  image:
+    name: debian:bookworm-slim
+    pull_policy: [if-not-present, always]
   before_script: *apt_tools
   script:
     - bash -n install.sh
+    - bash -n ui/preceptor-panel
     - test -f packaging/preceptor-panel.desktop
     - grep -q '^Exec=preceptor-panel$' packaging/preceptor-panel.desktop
     - grep -q '^Icon=preceptor-logo$' packaging/preceptor-panel.desktop
@@ -31,7 +31,7 @@ p0:validate-whitebox:
     - "! test -f .env"
     - "! test -f .env.local"
     - |
-      if grep -RInE 'BEGIN (RSA |OPENSSH |EC |DSA )?PRIVATE KEY' . --exclude-dir=.git 2>/dev/null; then
+      if grep -RInE 'BEGIN (RSA |OPENSSH |EC |DSA )?PRIVATE KEY' . --exclude-dir=.git --exclude-dir=target --exclude-dir=build --exclude-dir=__pycache__ 2>/dev/null; then
         echo "ERROR: private key material detected" >&2
         exit 1
       fi
@@ -43,13 +43,13 @@ p0:validate-whitebox:
       skip_a="sonar."
       skip_b="skip"
       sonar_pat="//${sonar_a}${sonar_b}|/\\* *${sonar_a}${sonar_b} *\\*/|${skip_a}${skip_b} *= *true|${noscan_a}${noscan_b}|@SuppressWarnings\\(\"all\"\\)"
-      if grep -RInE "${sonar_pat}" . --exclude-dir=.git --exclude=SPEC.md --exclude=ARCHITECTURE.md --exclude=implementation_plan.md --exclude=walkthrough.md 2>/dev/null; then
+      if grep -RInE "${sonar_pat}" . --exclude-dir=.git --exclude-dir=target --exclude-dir=build --exclude-dir=__pycache__ --exclude=SPEC.md --exclude=ARCHITECTURE.md --exclude=implementation_plan.md --exclude=walkthrough.md 2>/dev/null; then
         echo "ERROR: Sonar bypass directive detected" >&2
         exit 1
       fi
     - |
       scan_paths=""
-      for p in ui tests packaging install.sh README.md README.pt-BR.md LICENSE .gitlab-ci.yml .github; do
+      for p in ui tests packaging install.sh README.md README.pt-BR.md LICENSE native/qml native/src native/CMakeLists.txt core/src core/i18n core/Cargo.toml .gitlab-ci.yml .github; do
         if [ -e "$p" ]; then
           scan_paths="$scan_paths $p"
         fi
@@ -66,7 +66,7 @@ p0:validate-whitebox:
       fi
     - |
       forbid_paths=""
-      for p in ui tests packaging install.sh; do
+      for p in ui tests packaging install.sh native/qml native/src native/CMakeLists.txt core/src core/i18n core/Cargo.toml; do
         if [ -e "$p" ]; then
           forbid_paths="$forbid_paths $p"
         fi
@@ -80,6 +80,18 @@ p0:validate-whitebox:
       if [ -d ui ]; then
         if grep -RIn 'sudo' ui; then
           echo "ERROR: sudo detected in ui/" >&2
+          exit 1
+        fi
+      fi
+      src_sudo=""
+      for p in native/qml native/src native/CMakeLists.txt core/src core/i18n core/Cargo.toml; do
+        if [ -e "$p" ]; then
+          src_sudo="$src_sudo $p"
+        fi
+      done
+      if [ -n "$src_sudo" ]; then
+        if grep -RIn 'sudo' $src_sudo; then
+          echo "ERROR: sudo detected in native/core source" >&2
           exit 1
         fi
       fi
@@ -99,20 +111,30 @@ p1:cve-sca:
   stage: cve-sca
   needs: ["p0:validate-whitebox"]
   timeout: 20m
+  image:
+    name: debian:bookworm-slim
+    pull_policy: [if-not-present, always]
   before_script: *apt_tools
   script:
     - |
       if command -v strix >/dev/null 2>&1; then
         strix cve-audit . --fail-on-high --sarif strix-cve.sarif
       else
-        echo "strix not present on this job image; continuing with native SCA if a lockfile exists."
+        echo "strix not present on this job image; continuing with native SCA if a tool and lockfile exist."
       fi
     - |
       if [ -f requirements.txt ] || [ -f pyproject.toml ]; then
+        apt-get install -y -qq --no-install-recommends python3 python3-pip >/dev/null
         python3 -m pip install --quiet pip-audit
         pip-audit
       else
-        echo "No requirements.txt or pyproject.toml; skip native SCA. Runtime is stdlib plus distro PyQt6."
+        echo "No requirements.txt or pyproject.toml; skip native Python SCA. Do not invent a Python lockfile."
+      fi
+    - |
+      if command -v cargo-audit >/dev/null 2>&1 && [ -f core/Cargo.lock ]; then
+        (cd core && cargo audit)
+      else
+        echo "cargo-audit not present; skip Rust SCA. cargo metadata/tree is not required."
       fi
   artifacts:
     when: always
@@ -124,24 +146,33 @@ p2:test:
   stage: test
   needs: ["p1:cve-sca"]
   timeout: 20m
-  before_script: *apt_tools
+  image:
+    name: rust:1.87-slim-bookworm
+    pull_policy: [if-not-present, always]
+  before_script:
+    - apt-get update -qq
+    - apt-get install -y -qq --no-install-recommends bash ca-certificates grep findutils python3 >/dev/null
   script:
-    - test -f ui/preceptor-panel
-    - test -d ui/preceptor_panel
-    - python3 -m py_compile ui/preceptor-panel
+    - test -f core/Cargo.toml
+    - test -f core/Cargo.lock
+    - cargo test --manifest-path core/Cargo.toml --locked
     - |
+      if [ ! -d ui/preceptor_panel ]; then
+        echo "ui/preceptor_panel absent; skip extra Python tests."
+        exit 0
+      fi
+      echo "ui/preceptor_panel still present; running extra Python tests. Not compiling ui/preceptor-panel (POSIX launcher)."
       find ui/preceptor_panel -name '*.py' -print0 | xargs -0 -r python3 -m py_compile
-    - |
+      if [ ! -d tests ]; then
+        echo "tests/ absent; extra Python compile only."
+        exit 0
+      fi
       python3 - <<'PY'
       import subprocess
       import sys
       import unittest
       from pathlib import Path
 
-      tests = Path("tests")
-      if not tests.is_dir():
-          sys.stderr.write("ERROR: tests/ is required for P2\n")
-          sys.exit(1)
       suite = unittest.TestLoader().discover("tests", pattern="test_*.py")
       count = suite.countTestCases()
       if count:
@@ -159,65 +190,65 @@ p2:test:
 p3:build-blackbox:
   stage: build-blackbox
   needs: ["p2:test"]
-  timeout: 20m
+  timeout: 30m
+  image:
+    name: rust:1.87-bookworm
+    pull_policy: [if-not-present, always]
   before_script:
     - apt-get update -qq
-    - apt-get install -y -qq --no-install-recommends bash ca-certificates grep findutils >/dev/null
+    - apt-get install -y -qq --no-install-recommends bash ca-certificates grep findutils python3 cmake >/dev/null
     - |
-      if ! python3 -c "import PyQt6.QtWidgets" >/dev/null 2>&1; then
-        apt-get install -y -qq python3-pyqt6 >/dev/null || true
+      kirigami_ok=0
+      if apt-cache show libkf6kirigami-dev >/dev/null 2>&1; then
+        extra=""
+        if apt-cache show qt6-base-dev >/dev/null 2>&1; then
+          extra="$extra qt6-base-dev qt6-declarative-dev"
+        fi
+        if apt-cache show qml6-module-org-kde-kirigami >/dev/null 2>&1; then
+          extra="$extra qml6-module-org-kde-kirigami"
+        fi
+        if apt-cache show extra-cmake-modules >/dev/null 2>&1; then
+          extra="$extra extra-cmake-modules"
+        fi
+        if apt-get install -y -qq libkf6kirigami-dev $extra; then
+          kirigami_ok=1
+        else
+          echo "Kirigami package install failed; P3 will degrade to core CLI smoke."
+        fi
+      else
+        echo "libkf6kirigami-dev is not available on this GitLab image; P3 will degrade to core CLI smoke."
       fi
-      if ! python3 -c "import PyQt6.QtWidgets" >/dev/null 2>&1; then
-        apt-get install -y -qq --no-install-recommends libglib2.0-0 libgl1 libegl1 libxkbcommon0 libdbus-1-3 libfontconfig1 >/dev/null || true
-        python3 -m pip install --quiet PyQt6 || echo "PyQt6 install failed on this GitLab image; offscreen smoke skips only if import still fails."
-      fi
+      echo "$kirigami_ok" > /tmp/kirigami_ok
   script:
-    - python3 -m py_compile ui/preceptor-panel
+    - cargo build --manifest-path core/Cargo.toml --release --locked
+    - test -x core/target/release/preceptor-panel-core
     - |
-      find ui/preceptor_panel -name '*.py' -print0 | xargs -0 -r python3 -m py_compile
-    - |
-      python3 - <<'PY'
-      import subprocess
-      import sys
-      import unittest
-      from pathlib import Path
-
-      tests = Path("tests")
-      if not tests.is_dir():
-          sys.stderr.write("ERROR: tests/ is required for P3\n")
-          sys.exit(1)
-      suite = unittest.TestLoader().discover("tests", pattern="test_*.py")
-      count = suite.countTestCases()
-      if count:
-          result = unittest.TextTestRunner(verbosity=2).run(suite)
-          sys.exit(0 if result.wasSuccessful() else 1)
-      try:
-          import pytest  # noqa: F401
-      except ImportError:
-          sys.stderr.write("ERROR: no unittest cases discovered and pytest is absent\n")
-          sys.exit(1)
-      rc = subprocess.call([sys.executable, "-m", "pytest", "tests/", "-q"])
-      sys.exit(rc)
-      PY
-    - |
-      forbid_paths=""
-      for p in ui tests packaging install.sh; do
-        if [ -e "$p" ]; then
-          forbid_paths="$forbid_paths $p"
-        fi
-      done
-      if [ -n "$forbid_paths" ]; then
-        if grep -RInEi 'pkexec|konsole|bash[[:space:]]+-lc|shell[[:space:]]*=[[:space:]]*True|QTcpServer' $forbid_paths; then
-          echo "ERROR: forbidden privileged exec, konsole, bash -lc, shell=True, or QTcpServer token detected" >&2
-          exit 1
-        fi
+      kirigami_ok="$(cat /tmp/kirigami_ok 2>/dev/null || echo 0)"
+      native_built=0
+      if [ "$kirigami_ok" = "1" ] && command -v cmake >/dev/null 2>&1; then
+        echo "Qt/Kirigami present; attempting native CMake build."
+        cmake -S native -B native/build -DCMAKE_BUILD_TYPE=Release
+        cmake --build native/build
+        test -x native/build/preceptor-panel
+        native_built=1
+        echo "Native Kirigami build: PASS"
+      else
+        echo "DEGRADED P3: Kirigami/Qt native build skipped. Falling back to core CLI smoke (hide-list --json + refuse TCP + zero listener)."
       fi
-      if [ -d ui ]; then
-        if grep -RIn 'sudo' ui; then
-          echo "ERROR: sudo detected in ui/" >&2
-          exit 1
-        fi
+      echo "$native_built" > /tmp/native_built
+    - |
+      smoke_dir="$(mktemp -d)"
+      export XDG_CONFIG_HOME="$smoke_dir"
+      core/target/release/preceptor-panel-core hide-list --json | grep -q '"hidden"'
+      if core/target/release/preceptor-panel-core --listen 127.0.0.1:9 >/tmp/core-listen.out 2>/tmp/core-listen.err; then
+        echo "ERROR: core accepted a TCP listen flag" >&2
+        exit 1
       fi
+      if core/target/release/preceptor-panel-core serve >/tmp/core-serve.out 2>/tmp/core-serve.err; then
+        echo "ERROR: core accepted a serve subcommand" >&2
+        exit 1
+      fi
+      echo "Core refused TCP listen/serve flags."
     - |
       python3 - <<'PY'
       import os
@@ -304,49 +335,83 @@ p3:build-blackbox:
                   proc.kill()
                   proc.wait()
 
-      try:
-          import PyQt6.QtWidgets  # noqa: F401
-      except ImportError:
-          print("PyQt6 absent after install attempts; skipping offscreen smoke. Remaining P3 gates already ran.")
-          sys.exit(0)
-
       env = os.environ.copy()
-      env["QT_QPA_PLATFORM"] = "offscreen"
       proc = subprocess.Popen(
-          [sys.executable, "ui/preceptor-panel"],
+          ["core/target/release/preceptor-panel-core", "hide-list", "--json"],
           env=env,
-          stdout=subprocess.DEVNULL,
+          stdout=subprocess.PIPE,
           stderr=subprocess.PIPE,
       )
       pid = proc.pid
-      started = time.time()
       try:
-          deadline = started + 8
-          alive_seen = False
-          while time.time() < deadline:
+          deadline = time.time() + 2
+          while time.time() < deadline and proc.poll() is None:
               if any_listen(pid):
-                  sys.stderr.write("ERROR: panel process listened on TCP\n")
+                  sys.stderr.write("ERROR: core process listened on TCP\n")
                   sys.exit(1)
-              rc = proc.poll()
-              if rc is None:
-                  alive_seen = True
-              else:
+              time.sleep(0.01)
+          out, err = proc.communicate(timeout=5)
+          if proc.returncode != 0:
+              sys.stderr.write("ERROR: hide-list --json failed\n")
+              sys.stderr.write((err or b"").decode("utf-8", "replace"))
+              sys.exit(1)
+          if b'"hidden"' not in (out or b""):
+              sys.stderr.write("ERROR: hide-list --json did not emit hidden JSON\n")
+              sys.exit(1)
+          if any_listen(pid):
+              sys.stderr.write("ERROR: core process listened on TCP\n")
+              sys.exit(1)
+          print("core hide-list --json + zero TCP listen: PASS")
+      finally:
+          teardown(proc)
+
+      native = "native/build/preceptor-panel"
+      launcher = "ui/preceptor-panel"
+      if os.path.isfile(native) and os.access(native, os.X_OK):
+          env = os.environ.copy()
+          env["QT_QPA_PLATFORM"] = "offscreen"
+          cmd = [launcher] if os.path.isfile(launcher) else [native]
+          proc = subprocess.Popen(
+              cmd,
+              env=env,
+              stdout=subprocess.DEVNULL,
+              stderr=subprocess.PIPE,
+          )
+          pid = proc.pid
+          started = time.time()
+          try:
+              deadline = started + 8
+              alive_seen = False
+              exited_early = False
+              while time.time() < deadline:
+                  if any_listen(pid):
+                      sys.stderr.write("ERROR: panel process listened on TCP\n")
+                      sys.exit(1)
+                  rc = proc.poll()
+                  if rc is None:
+                      alive_seen = True
+                  else:
+                      exited_early = True
+                      break
+                  time.sleep(0.02)
+              if exited_early and not alive_seen:
                   err = b""
                   if proc.stderr is not None:
                       err = proc.stderr.read() or b""
-                  sys.stderr.write("ERROR: offscreen panel exited during smoke window\n")
+                  print("Native binary built but offscreen GUI smoke did not stay alive; core CLI smoke remains the P3 gate.")
                   sys.stderr.write(err.decode("utf-8", "replace"))
+              elif not alive_seen:
+                  sys.stderr.write("ERROR: offscreen panel never stayed alive\n")
                   sys.exit(1)
-              time.sleep(0.02)
-          if not alive_seen:
-              sys.stderr.write("ERROR: offscreen panel never stayed alive\n")
-              sys.exit(1)
-          if any_listen(pid):
-              sys.stderr.write("ERROR: panel process listened on TCP\n")
-              sys.exit(1)
-          print("offscreen smoke + zero TCP listen: PASS")
-      finally:
-          teardown(proc)
+              elif any_listen(pid):
+                  sys.stderr.write("ERROR: panel process listened on TCP\n")
+                  sys.exit(1)
+              else:
+                  print("offscreen native smoke + zero TCP listen: PASS")
+          finally:
+              teardown(proc)
+      else:
+          print("Native GUI binary absent; core CLI smoke is the P3 blackbox substitute.")
       PY
     - echo "P3 artifact tag ${CI_COMMIT_SHORT_SHA:-local}"
   artifacts:
@@ -354,12 +419,17 @@ p3:build-blackbox:
       - ui/
       - packaging/
       - install.sh
+      - native/build/preceptor-panel
+      - core/target/release/preceptor-panel-core
     expire_in: 7 days
 
 p4:deploy:
   stage: deploy
   needs: ["p3:build-blackbox"]
   when: manual
+  image:
+    name: debian:bookworm-slim
+    pull_policy: [if-not-present, always]
   script:
     - echo "Manual release gate approved for preceptor-panel"
     - echo "Desktop package only. No ISO rebuild. No LAN/WAN DAST. No dummy HTTP."

@@ -1,0 +1,110 @@
+[
+  {
+    "pt": "^(?P<label>.+): motor Electron EOL exposto a (?P<n>\\d+) CISA KEV\\(s\\)$",
+    "en": "^(?P<label>.+): EOL Electron engine exposed to (?P<n>\\d+) CISA KEV\\(s\\)$",
+    "pt_fmt": "{label}: motor Electron EOL exposto a {n} CISA KEV(s)",
+    "en_fmt": "{label}: EOL Electron engine exposed to {n} CISA KEV(s)"
+  },
+  {
+    "pt": "^(?P<label>.+): Electron 43 próximo do EOL \\((?P<date>[^)]+)\\)$",
+    "en": "^(?P<label>.+): Electron 43 near EOL \\((?P<date>[^)]+)\\)$",
+    "pt_fmt": "{label}: Electron 43 próximo do EOL ({date})",
+    "en_fmt": "{label}: Electron 43 near EOL ({date})"
+  },
+  {
+    "pt": "^Binário (?P<path>.+) embute (?P<chrome>Chrome/[\\d.]+) \\(branch EOL sem backports\\)\\.$",
+    "en": "^Binary (?P<path>.+) embeds (?P<chrome>Chrome/[\\d.]+) \\(EOL branch without backports\\)\\.$",
+    "pt_fmt": "Binário {path} embute {chrome} (branch EOL sem backports).",
+    "en_fmt": "Binary {path} embeds {chrome} (EOL branch without backports)."
+  },
+  {
+    "pt": "^Binário (?P<path>.+) usando (?P<chrome>Chrome/[\\d.]+)\\.$",
+    "en": "^Binary (?P<path>.+) using (?P<chrome>Chrome/[\\d.]+)\\.$",
+    "pt_fmt": "Binário {path} usando {chrome}.",
+    "en_fmt": "Binary {path} using {chrome}."
+  },
+  {
+    "pt": "^expat (?P<ver>\\S+) afetado até lançamento de libexpat 2\\.11\\.1 no \\[core\\]\\.$",
+    "en": "^expat (?P<ver>\\S+) affected until libexpat 2\\.11\\.1 lands in \\[core\\]\\.$",
+    "pt_fmt": "expat {ver} afetado até lançamento de libexpat 2.11.1 no [core].",
+    "en_fmt": "expat {ver} affected until libexpat 2.11.1 lands in [core]."
+  },
+  {
+    "pt": "^libvips (?P<ver>\\S+) listado no MITRE até 8\\.19\\.0\\.$",
+    "en": "^libvips (?P<ver>\\S+) listed on MITRE through 8\\.19\\.0\\.$",
+    "pt_fmt": "libvips {ver} listado no MITRE até 8.19.0.",
+    "en_fmt": "libvips {ver} listed on MITRE through 8.19.0."
+  },
+  {
+    "pt": "^Drift em RAM: (?P<n>\\d+) processo\\(s\\)/biblioteca\\(s\\) pós-upgrade aguardam restart/reboot$",
+    "en": "^RAM drift: (?P<n>\\d+) process\\(es\\)/librar\\(y/ies\\) after upgrade wait for restart/reboot$",
+    "pt_fmt": "Drift em RAM: {n} processo(s)/biblioteca(s) pós-upgrade aguardam restart/reboot",
+    "en_fmt": "RAM drift: {n} process(es)/librar(y/ies) after upgrade wait for restart/reboot"
+  },
+  {
+    "pt": "^Binário auto-atualizado fora do pacman encontrado em (?P<path>.+); executa com (?P<flags>.+)\\.$",
+    "en": "^Self-updating binary outside pacman found at (?P<path>.+); runs with (?P<flags>.+)\\.$",
+    "pt_fmt": "Binário auto-atualizado fora do pacman encontrado em {path}; executa com {flags}.",
+    "en_fmt": "Self-updating binary outside pacman found at {path}; runs with {flags}."
+  },
+  {
+    "pt": "^Ativo \\((?P<body>.+)\\)$",
+    "en": "^Active \\((?P<body>.+)\\)$",
+    "pt_fmt": "Ativo ({body})",
+    "en_fmt": "Active ({body})"
+  },
+  {
+    "pt": "^Uso/Livre: (?P<body>.+) \\| Backup preventivo: (?P<bak>presente|ausente)$",
+    "en": "^Used/Free: (?P<body>.+) \\| Preventive backup: (?P<bak>present|absent)$",
+    "pt_fmt": "Uso/Livre: {body} | Backup preventivo: {bak}",
+    "en_fmt": "Used/Free: {body} | Preventive backup: {bak}"
+  },
+  {
+    "pt": "^(?P<n>\\d+) processos/libs desatualizados em RAM$",
+    "en": "^(?P<n>\\d+) outdated processes/libs in RAM$",
+    "pt_fmt": "{n} processos/libs desatualizados em RAM",
+    "en_fmt": "{n} outdated processes/libs in RAM"
+  },
+  {
+    "pt": "^sshd ativo somente chave \\(authorized_keys: (?P<n>\\d+) B\\)$",
+    "en": "^sshd active with key-only auth \\(authorized_keys: (?P<n>\\d+) B\\)$",
+    "pt_fmt": "sshd ativo somente chave (authorized_keys: {n} B)",
+    "en_fmt": "sshd active with key-only auth (authorized_keys: {n} B)"
+  },
+  {
+    "pt": "^System falhos: (?P<sys>\\d+) \\| User falhos: (?P<user>\\d+)$",
+    "en": "^System failed: (?P<sys>\\d+) \\| User failed: (?P<user>\\d+)$",
+    "pt_fmt": "System falhos: {sys} | User falhos: {user}",
+    "en_fmt": "System failed: {sys} | User failed: {user}"
+  },
+  {
+    "pt": "^(?P<n>\\d+) PCI dispositivo\\(s\\) PCI enumerado\\(s\\) do sysfs$",
+    "en": "^(?P<n>\\d+) PCI PCI device\\(s\\) enumerated from sysfs$",
+    "pt_fmt": "{n} PCI dispositivo(s) PCI enumerado(s) do sysfs",
+    "en_fmt": "{n} PCI PCI device(s) enumerated from sysfs"
+  },
+  {
+    "pt": "^(?P<n>\\d+) USB dispositivo\\(s\\) USB enumerado\\(s\\) do sysfs$",
+    "en": "^(?P<n>\\d+) USB USB device\\(s\\) enumerated from sysfs$",
+    "pt_fmt": "{n} USB dispositivo(s) USB enumerado(s) do sysfs",
+    "en_fmt": "{n} USB USB device(s) enumerated from sysfs"
+  },
+  {
+    "pt": "^Full upgrade transacional `pacman -Syu` \\((?P<n>\\d+) pacote\\(s\\); snap-pac tira snapshot Btrfs pre/post automaticamente\\)$",
+    "en": "^Transactional full upgrade `pacman -Syu` \\((?P<n>\\d+) package\\(s\\); snap-pac takes a Btrfs snapshot pre/post automatically\\)$",
+    "pt_fmt": "Full upgrade transacional `pacman -Syu` ({n} pacote(s); snap-pac tira snapshot Btrfs pre/post automaticamente)",
+    "en_fmt": "Transactional full upgrade `pacman -Syu` ({n} package(s); snap-pac takes a Btrfs snapshot pre/post automatically)"
+  },
+  {
+    "pt": "^Atualizar Google Antigravity \\((?P<n>\\d+) componente\\(s\\): (?P<body>.+)\\) via (?P<cmd>.+)\\.$",
+    "en": "^Update Google Antigravity \\((?P<n>\\d+) component\\(s\\): (?P<body>.+)\\) via (?P<cmd>.+)\\.$",
+    "pt_fmt": "Atualizar Google Antigravity ({n} componente(s): {body}) via {cmd}.",
+    "en_fmt": "Update Google Antigravity ({n} component(s): {body}) via {cmd}."
+  },
+  {
+    "pt": "^Gravar /etc/sysctl\\.d/zz-preceptor-perf\\.conf vm\\.swappiness=(?P<n>\\d+)$",
+    "en": "^Write /etc/sysctl\\.d/zz-preceptor-perf\\.conf vm\\.swappiness=(?P<n>\\d+)$",
+    "pt_fmt": "Gravar /etc/sysctl.d/zz-preceptor-perf.conf vm.swappiness={n}",
+    "en_fmt": "Write /etc/sysctl.d/zz-preceptor-perf.conf vm.swappiness={n}"
+  }
+]

@@ -1,0 +1,16 @@
+{
+  "ELEC-EOL-ANTIGRAVITY-IDE--LEGADO": {
+    "title": {
+      "pt": "antigravity-ide (legado): motor Electron EOL exposto a 3 CISA KEV(s)",
+      "en": "antigravity-ide (legacy): EOL Electron engine exposed to 3 CISA KEV(s)"
+    },
+    "detail": {
+      "pt": "Binário /opt/antigravity-ide/antigravity-ide embute Chrome/142.0.7444.175 (branch EOL sem backports).",
+      "en": "Binary /opt/antigravity-ide/antigravity-ide embeds Chrome/142.0.7444.175 (EOL branch without backports)."
+    },
+    "recommendation": {
+      "pt": "Remover /opt/antigravity-ide legado (padronizar /opt/antigravity-app em Electron 44+).",
+      "en": "Remove legacy /opt/antigravity-ide (standardize on /opt/antigravity-app with Electron 44+)."
+    }
+  }
+}

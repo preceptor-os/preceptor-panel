@@ -1,0 +1,610 @@
+[
+  [
+    "Este lote inclui pacotes críticos de boot/GPU. O plano protege /boot, valida DKMS + initramfs e nunca força reboot automático.",
+    "This batch includes critical boot/GPU packages. The plan protects /boot, validates DKMS + initramfs, and never forces an automatic reboot."
+  ],
+  [
+    "Partial upgrades (`pacman -Sy <pkg>`) são bloqueados por design para proteger a integridade de sonames do Arch/CachyOS.",
+    "Partial upgrades (`pacman -Sy <pkg>`) are blocked by design to protect Arch/CachyOS soname integrity."
+  ],
+  [
+    "Backup preventivo de /boot/vmlinuz-linux-cachyos e initramfs em /boot/backup-pre-update/",
+    "Preventive backup of /boot/vmlinuz-linux-cachyos and initramfs in /boot/backup-pre-update/"
+  ],
+  [
+    "Validar compilação DKMS (`dkms status`) para todos os kernels e regenerar GRUB (`preceptor-grub-brand --sync`)",
+    "Validate DKMS compilation (`dkms status`) for every kernel and regenerate GRUB (`preceptor-grub-brand --sync`)"
+  ],
+  [
+    "Validar integridade (`pacman -Qk` / 0 erros) — SEM forçar reboot automático",
+    "Validate integrity (`pacman -Qk` / 0 errors) — WITHOUT forcing an automatic reboot"
+  ],
+  [
+    "Full upgrade transacional `pacman -Syu`",
+    "Transactional full upgrade `pacman -Syu`"
+  ],
+  [
+    "snap-pac tira snapshot Btrfs pre/post automaticamente",
+    "snap-pac takes a Btrfs snapshot pre/post automatically"
+  ],
+  [
+    "Atualizar Google Antigravity",
+    "Update Google Antigravity"
+  ],
+  [
+    "Repositórios pacman 100% em dia (0 pacotes pendentes).",
+    "pacman repositories are 100% current (0 pending packages)."
+  ],
+  [
+    "Atualização user-space segura (sem root):",
+    "Safe user-space update (no root):"
+  ],
+  [
+    "Nenhuma receita de install pendente; PCI bound e fingerprint coberto ou ausente.",
+    "No pending install recipe; PCI bound and fingerprint covered or absent."
+  ],
+  [
+    "PAM pam_fprintd continua unwired; enroll/PAM ficam fora deste MVP.",
+    "PAM pam_fprintd remains unwired; enroll/PAM stay outside this MVP."
+  ],
+  [
+    "pacman -Qu vazio; install pontual permitido apos --yes",
+    "pacman -Qu empty; punctual install allowed after --yes"
+  ],
+  [
+    "Plano sem receita de install; verify-only",
+    "Plan without install recipe; verify-only"
+  ],
+  [
+    "full upgrade via preceptor-update-apply antes de install pontual",
+    "full upgrade via preceptor-update-apply before punctual install"
+  ],
+  [
+    "upgrades pendentes: executar primeiro {PRIV_BIN} /usr/local/libexec/preceptor-update-apply (full upgrade). Recusar install pontual.",
+    "pending upgrades: run {PRIV_BIN} /usr/local/libexec/preceptor-update-apply first (full upgrade). Refuse punctual install."
+  ],
+  [
+    "dispositivo(s) PCI enumerado(s) do sysfs",
+    "PCI device(s) enumerated from sysfs"
+  ],
+  [
+    "dispositivo(s) USB enumerado(s) do sysfs",
+    "USB device(s) enumerated from sysfs"
+  ],
+  [
+    "libfprint oficial nao cobre o sensor (out_of_tree_required)",
+    "official libfprint does not cover the sensor (out_of_tree_required)"
+  ],
+  [
+    "receita local pinada necessaria",
+    "pinned local recipe required"
+  ],
+  [
+    "fingerprint deve ser classificado em classify_fingerprint",
+    "fingerprint must be classified in classify_fingerprint"
+  ],
+  [
+    "presente mas driver",
+    "present but driver"
+  ],
+  [
+    "i915 bound; pacote linux-firmware ausente",
+    "i915 bound; linux-firmware package missing"
+  ],
+  [
+    "userspace incompleto",
+    "incomplete userspace"
+  ],
+  [
+    "Pacote linux-firmware ausente",
+    "linux-firmware package missing"
+  ],
+  [
+    "Pacote sof-firmware ausente",
+    "sof-firmware package missing"
+  ],
+  [
+    "presente sem driver esperado",
+    "present without expected driver"
+  ],
+  [
+    "ausente neste host",
+    "absent on this host"
+  ],
+  [
+    "Sem reinstall.",
+    "No reinstall."
+  ],
+  [
+    "pacote(s) pendente(s)",
+    "pending package(s)"
+  ],
+  [
+    "receita(s) candidata(s)",
+    "candidate recipe(s)"
+  ],
+  [
+    "Gravar /etc/tmpfiles.d/preceptor-perf-thp.conf madvise",
+    "Write /etc/tmpfiles.d/preceptor-perf-thp.conf madvise"
+  ],
+  [
+    "Gravar /etc/systemd/system/preceptor-perf.service (AC powerprofilesctl set performance)",
+    "Write /etc/systemd/system/preceptor-perf.service (AC powerprofilesctl set performance)"
+  ],
+  [
+    "Remover tokens nvidia_drm de /etc/default/grub porque PCI 10de está ausente",
+    "Strip nvidia_drm tokens from /etc/default/grub because PCI 10de is absent"
+  ],
+  [
+    "Manter tokens nvidia_drm em /etc/default/grub porque PCI 10de está presente",
+    "Keep nvidia_drm tokens in /etc/default/grub because PCI 10de is present"
+  ],
+  [
+    "Garantir que a linha fstab tmpfs de /tmp tenha nosuid,nodev quando existir",
+    "Ensure /tmp tmpfs fstab line has nosuid,nodev when present"
+  ],
+  [
+    "Gravar environment.d para os caches do UID do helper ficarem fora de /tmp",
+    "Write environment.d so helper UID caches stay off /tmp"
+  ],
+  [
+    "Gravar environment.d para os caches de {PRIV_UID} ficarem fora de /tmp",
+    "Write environment.d so {PRIV_UID} caches stay off /tmp"
+  ],
+  [
+    "ficheiro regular, root-owned, sem escrita de grupo/outros, pai confiável",
+    "regular file, root-owned, not group/other-writable, parent trusted"
+  ],
+  [
+    "interface wireless presente mas associação ilegível",
+    "wireless interface present but association unreadable"
+  ],
+  [
+    "antigravity-ide (legado)",
+    "antigravity-ide (legacy)"
+  ],
+  [
+    "motor Electron EOL exposto a",
+    "EOL Electron engine exposed to"
+  ],
+  [
+    "Electron 43 próximo do EOL",
+    "Electron 43 near EOL"
+  ],
+  [
+    "Electron 43 defasado sem backports recentes",
+    "Electron 43 stale without recent backports"
+  ],
+  [
+    "Chromium embarcado anterior ao patch",
+    "embedded Chromium older than patch"
+  ],
+  [
+    "branch EOL sem backports",
+    "EOL branch without backports"
+  ],
+  [
+    "aguarda 2.11.1 upstream",
+    "awaiting 2.11.1 upstream"
+  ],
+  [
+    "aguarda 8.19.1 upstream",
+    "awaiting 8.19.1 upstream"
+  ],
+  [
+    "DoS quadrático em DTD XML",
+    "quadratic DoS in XML DTD"
+  ],
+  [
+    "falha de alinhamento mmap PFM",
+    "PFM mmap alignment fault"
+  ],
+  [
+    "afetado até lançamento de libexpat 2.11.1 no [core].",
+    "affected until libexpat 2.11.1 lands in [core]."
+  ],
+  [
+    "listado no MITRE até 8.19.0.",
+    "listed on MITRE through 8.19.0."
+  ],
+  [
+    "Aguardar release `expat 2.11.1` no [core] e atualizar assim que liberada.",
+    "Wait for `expat 2.11.1` in [core] and update as soon as it is released."
+  ],
+  [
+    "Aguardar release `libvips 8.19.1` no [extra].",
+    "Wait for `libvips 8.19.1` in [extra]."
+  ],
+  [
+    "Drift em RAM:",
+    "RAM drift:"
+  ],
+  [
+    "processo(s)/biblioteca(s) pós-upgrade aguardam restart/reboot",
+    "process(es)/librar(y/ies) after upgrade wait for restart/reboot"
+  ],
+  [
+    "desatualizado em RAM:",
+    "outdated in RAM:"
+  ],
+  [
+    "kernel em execução",
+    "running kernel"
+  ],
+  [
+    "!= instalado",
+    "!= installed"
+  ],
+  [
+    "(deleted) em PID",
+    "(deleted) in PID"
+  ],
+  [
+    "Reiniciar os serviços afetados ou executar reboot controlado quando conveniente.",
+    "Restart the affected services or run a controlled reboot when convenient."
+  ],
+  [
+    "Discord unmanaged (~/.config/discord/app-*) executa sem sandbox",
+    "Unmanaged Discord (~/.config/discord/app-*) runs without a sandbox"
+  ],
+  [
+    "Binário auto-atualizado fora do pacman encontrado em",
+    "Self-updating binary outside pacman found at"
+  ],
+  [
+    "executa com",
+    "runs with"
+  ],
+  [
+    "Remover ~/.config/discord/app-* e padronizar Vesktop ou Discord no navegador.",
+    "Remove ~/.config/discord/app-* and standardize on Vesktop or Discord in the browser."
+  ],
+  [
+    "xdg-utils: injeção de anexo mailto: (CVE-2020-27748)",
+    "xdg-utils: mailto: attachment injection (CVE-2020-27748)"
+  ],
+  [
+    "Confirmado `grep '^attach='` ativo em /usr/bin/xdg-email.",
+    "Confirmed `grep '^attach='` active in /usr/bin/xdg-email."
+  ],
+  [
+    "Sem patch upstream; irrelevante se Thunderbird não for cliente mailto padrão.",
+    "No upstream patch; irrelevant if Thunderbird is not the default mailto client."
+  ],
+  [
+    "Monitorar migração do pacote `obsidian` antes do EOL do Electron 43 em 2027-01-05.",
+    "Watch migration of the `obsidian` package before Electron 43 EOL on 2027-01-05."
+  ],
+  [
+    "Atualizar VS Code manual em ~/.local/opt/vscode para >= 1.149.0 (Electron >= 44).",
+    "Update manual VS Code in ~/.local/opt/vscode to >= 1.149.0 (Electron >= 44)."
+  ],
+  [
+    "Usado por /usr/bin/cursor; migrar para build oficial com Electron >= 44/45 ou remover cursor-bin/electron40.",
+    "Used by /usr/bin/cursor; migrate to an official build with Electron >= 44/45 or remove cursor-bin/electron40."
+  ],
+  [
+    "Remover /opt/antigravity-ide legado (padronizar /opt/antigravity-app em Electron 44+).",
+    "Remove legacy /opt/antigravity-ide (standardize on /opt/antigravity-app with Electron 44+)."
+  ],
+  [
+    "Atualizar Postman para build com Electron >= 44/45 ou remover /opt/Postman.",
+    "Update Postman to a build with Electron >= 44/45 or remove /opt/Postman."
+  ],
+  [
+    "Atualizar Insomnia para build com Electron >= 44/45 (Chrome >= 158).",
+    "Update Insomnia to a build with Electron >= 44/45 (Chrome >= 158)."
+  ],
+  [
+    "Atualizar vesktop-bin quando sair release com Chromium >= 158.0.8127.108.",
+    "Update vesktop-bin when a release with Chromium >= 158.0.8127.108 ships."
+  ],
+  [
+    "Atualizar IBM Bob para build com Electron >= 44/45 ou remover se fora de uso.",
+    "Update IBM Bob to a build with Electron >= 44/45 or remove it if unused."
+  ],
+  [
+    "Binário ",
+    "Binary "
+  ],
+  [
+    " embute ",
+    " embeds "
+  ],
+  [
+    " usando ",
+    " using "
+  ],
+  [
+    "Nenhum módulo DKMS instalado",
+    "No DKMS module installed"
+  ],
+  [
+    "Apenas 1 kernel instalado (sem fallback LTS)",
+    "Only 1 kernel installed (no LTS fallback)"
+  ],
+  [
+    "Instalar `linux-cachyos-lts` + `linux-cachyos-lts-headers`.",
+    "Install `linux-cachyos-lts` + `linux-cachyos-lts-headers`."
+  ],
+  [
+    "Verificar `dkms status` e headers dos kernels antes de reiniciar.",
+    "Check `dkms status` and kernel headers before rebooting."
+  ],
+  [
+    "GRUB_TOP_LEVEL definido em /etc/default/grub",
+    "GRUB_TOP_LEVEL set in /etc/default/grub"
+  ],
+  [
+    "Sem GRUB_TOP_LEVEL: GRUB 2.16 pode ordenar -lts como entrada #0",
+    "No GRUB_TOP_LEVEL: GRUB 2.16 may sort -lts as entry #0"
+  ],
+  [
+    "Uso/Livre:",
+    "Used/Free:"
+  ],
+  [
+    "Backup preventivo:",
+    "Preventive backup:"
+  ],
+  [
+    "Liberar espaço em /boot antes do próximo upgrade de kernel.",
+    "Free space on /boot before the next kernel upgrade."
+  ],
+  [
+    "processos/libs desatualizados em RAM",
+    "outdated processes/libs in RAM"
+  ],
+  [
+    "0 processos/libs (deleted) em execução",
+    "0 processes/libs (deleted) running"
+  ],
+  [
+    "Reiniciar serviços afetados ou agendar reboot.",
+    "Restart affected services or schedule a reboot."
+  ],
+  [
+    "Sem cap_dac_read_search (CONFORME)",
+    "No cap_dac_read_search (COMPLIANT)"
+  ],
+  [
+    "Aplicar `/etc/sysctl.d/95-preceptor-hardening.conf`.",
+    "Apply `/etc/sysctl.d/95-preceptor-hardening.conf`."
+  ],
+  [
+    "nftables (oneshot carregado)",
+    "nftables (oneshot loaded)"
+  ],
+  [
+    "Nenhum firewall local ativo (nftables/firewalld/ufw inativos)",
+    "No local firewall active (nftables/firewalld/ufw inactive)"
+  ],
+  [
+    "sshd inativo (superfície fechada)",
+    "sshd inactive (surface closed)"
+  ],
+  [
+    "sshd ativo somente chave",
+    "sshd active with key-only auth"
+  ],
+  [
+    "sshd ativo com PasswordAuthentication yes",
+    "sshd active with PasswordAuthentication yes"
+  ],
+  [
+    "System falhos:",
+    "System failed:"
+  ],
+  [
+    "User falhos:",
+    "User failed:"
+  ],
+  [
+    "Inspecionar com `systemctl --failed` e `systemctl --user --failed`.",
+    "Inspect with `systemctl --failed` and `systemctl --user --failed`."
+  ],
+  [
+    "Kernel linux-cachyos vulnerável a IPv6 nf_conntrack Firewall Bypass",
+    "linux-cachyos kernel vulnerable to IPv6 nf_conntrack firewall bypass"
+  ],
+  [
+    "Versão instalada",
+    "Installed version"
+  ],
+  [
+    "faltam 152 commits de segurança",
+    "152 security commits missing"
+  ],
+  [
+    "Atualizar via `pacman -Syu` com backup /boot + validação DKMS e reiniciar.",
+    "Update via `pacman -Syu` with /boot backup + DKMS validation and reboot."
+  ],
+  [
+    "229 CVEs pendentes (21 Críticas, 182 Altas)",
+    "229 pending CVEs (21 Critical, 182 High)"
+  ],
+  [
+    "anterior ao mega-patch Chromium",
+    "older than Chromium mega-patch"
+  ],
+  [
+    "Atualizar via `pacman -Syu` e reiniciar todas as janelas do Brave.",
+    "Update via `pacman -Syu` and restart every Brave window."
+  ],
+  [
+    "edk2-shell: PXECUTE OOB Write / RCE pré-boot (latente)",
+    "edk2-shell: PXECUTE OOB write / pre-boot RCE (latent)"
+  ],
+  [
+    "Atualizar via `pacman -Syu`.",
+    "Update via `pacman -Syu`."
+  ],
+  [
+    "python-filelock: symlink race e truncamento de arquivo (< 4.2.1)",
+    "python-filelock: symlink race and file truncation (< 4.2.1)"
+  ],
+  [
+    "vulnerável (",
+    "vulnerable ("
+  ],
+  [
+    "aberto no Arch Tracker",
+    "open on Arch Tracker"
+  ],
+  [
+    "Arch Security Tracker",
+    "Arch Security Tracker"
+  ],
+  [
+    "exige >=",
+    "requires >="
+  ],
+  [
+    "sem versão `fixed`.",
+    "without a `fixed` version."
+  ],
+  [
+    "Executar atualização completa segura (`pacman -Syu`).",
+    "Run a safe full update (`pacman -Syu`)."
+  ],
+  [
+    "Acompanhar release corrigida upstream e aplicar via full upgrade.",
+    "Track the upstream fixed release and apply it via full upgrade."
+  ],
+  [
+    "Credencial `--api-key` exposta em texto claro em `/proc/<pid>/cmdline`",
+    "Credential `--api-key` exposed in clear text in `/proc/<pid>/cmdline`"
+  ],
+  [
+    "Detectado parâmetro `--api-key` em",
+    "Detected `--api-key` parameter in"
+  ],
+  [
+    "(valor omitido).",
+    "(value omitted)."
+  ],
+  [
+    "Rotacionar a chave exposta e evitar passar segredos em argv.",
+    "Rotate the exposed key and avoid passing secrets in argv."
+  ],
+  [
+    "Processo Discord ativo executando com `--no-sandbox`",
+    "Active Discord process running with `--no-sandbox`"
+  ],
+  [
+    "PIDs ativos sem sandbox:",
+    "Active PIDs without sandbox:"
+  ],
+  [
+    "Encerrar o cliente Discord unmanaged e migrar para Vesktop/navegador.",
+    "Quit the unmanaged Discord client and migrate to Vesktop/browser."
+  ],
+  [
+    "app(s) Flatpak com `filesystems=host/home` + `shared=network`",
+    "Flatpak app(s) with `filesystems=host/home` + `shared=network`"
+  ],
+  [
+    "Apps com permissão ampla + rede:",
+    "Apps with broad permission + network:"
+  ],
+  [
+    "Restringir com `flatpak override --user --nofilesystem=home` onde não quebrar CLI/impressão 3D.",
+    "Restrict with `flatpak override --user --nofilesystem=home` where it does not break CLI/3D printing."
+  ],
+  [
+    "/usr/bin/btop com `cap_dac_read_search` (leitura irrestrita do filesystem)",
+    "/usr/bin/btop with `cap_dac_read_search` (unrestricted filesystem read)"
+  ],
+  [
+    "`getcap /usr/bin/btop` retornou `cap_dac_read_search`.",
+    "`getcap /usr/bin/btop` returned `cap_dac_read_search`."
+  ],
+  [
+    "Executar `{ROOT_BIN} setcap -r /usr/bin/btop`.",
+    "Run `{ROOT_BIN} setcap -r /usr/bin/btop`."
+  ],
+  [
+    "Firewall local do host desativado (nftables/firewalld inativos)",
+    "Host local firewall disabled (nftables/firewalld inactive)"
+  ],
+  [
+    "`systemctl is-active nftables firewalld ufw` -> nenhum ativo.",
+    "`systemctl is-active nftables firewalld ufw` -> none active."
+  ],
+  [
+    "Configurar nftables/firewalld permitindo loopback, established e forwarding Docker antes de habilitar.",
+    "Configure nftables/firewalld allowing loopback, established, and Docker forwarding before enabling."
+  ],
+  [
+    "OpenSSH exposto em 0.0.0.0:22 com `PasswordAuthentication yes`",
+    "OpenSSH exposed on 0.0.0.0:22 with `PasswordAuthentication yes`"
+  ],
+  [
+    "habilita PasswordAuthentication yes.",
+    "enables PasswordAuthentication yes."
+  ],
+  [
+    "Popular ~/.ssh/authorized_keys e desabilitar autenticação por senha (ou desativar sshd se não utilizado).",
+    "Populate ~/.ssh/authorized_keys and disable password authentication (or disable sshd if unused)."
+  ],
+  [
+    "Popular ~/.ssh/authorized_keys, testar login por chave e definir `PasswordAuthentication no` + `AllowUsers` (ou parar `sshd`).",
+    "Populate ~/.ssh/authorized_keys, test key login, and set `PasswordAuthentication no` + `AllowUsers` (or stop `sshd`)."
+  ],
+  [
+    "Ativar nftables/firewalld com regra compatível com bridges Docker (`docker0`/`br-*`).",
+    "Enable nftables/firewalld with a rule compatible with Docker bridges (`docker0`/`br-*`)."
+  ],
+  [
+    "Gravar /etc/sysctl.d/zz-preceptor-perf.conf",
+    "Write /etc/sysctl.d/zz-preceptor-perf.conf"
+  ],
+  [
+    "pacote(s)",
+    "package(s)"
+  ],
+  [
+    "componente(s)",
+    "component(s)"
+  ],
+  [
+    "item(ns)",
+    "item(s)"
+  ],
+  [
+    "presente",
+    "present"
+  ],
+  [
+    "presentes",
+    "present"
+  ],
+  [
+    "instalado",
+    "installed"
+  ],
+  [
+    "ausente",
+    "absent"
+  ],
+  [
+    "Ativo (",
+    "Active ("
+  ],
+  [
+    "Perigoso:",
+    "Dangerous:"
+  ],
+  [
+    "Ha ",
+    "There are "
+  ],
+  [
+    "Receita ",
+    "Recipe "
+  ],
+  [
+    "executavel=",
+    "executable="
+  ]
+]
