@@ -1,4 +1,4 @@
-"""English default, Portuguese toggle. Locale change redraws labels only."""
+"""Portuguese default on this host, English toggle. Locale change redraws chrome and findings."""
 
 from __future__ import annotations
 
@@ -6,8 +6,15 @@ STRINGS: dict[str, dict[str, str]] = {
     "en": {
         "window_title": "Preceptor OS — Panel",
         "eyebrow": "PRECEPTOR OS  ·  HOST PANEL",
-        "title": "Security, performance, and drivers on one host",
-        "subtitle": "Read-only scans. Apply stays inside each engine confirm contract.",
+        "title_overview": "Overview",
+        "title_security": "Security",
+        "title_performance": "Performance",
+        "title_drivers": "Drivers",
+        "subtitle_wait": "Waiting for the first scan of this section.",
+        "subtitle_overview": "Gate {gate}  ·  {n} findings  ·  {fail} FAIL  ·  {warn} WARN",
+        "subtitle_security": "Gate {gate}  ·  CRITICAL {crit}  ·  KEV {kev}  ·  {n} rows",
+        "subtitle_performance": "Gate {gate}  ·  FAIL {fail}  ·  WARN {warn}  ·  PASS {pass_}",
+        "subtitle_drivers": "Gate {gate}  ·  FAIL {fail}  ·  WARN {warn}  ·  PASS {pass_}",
         "nav_overview": "Overview",
         "nav_security": "Security",
         "nav_performance": "Performance",
@@ -32,13 +39,17 @@ STRINGS: dict[str, dict[str, str]] = {
         "col_status": "Status",
         "col_severity": "Severity",
         "col_id": "Id",
-        "col_title": "Title",
+        "col_finding": "Finding",
+        "col_title": "Finding",
         "col_detail": "Detail",
         "col_reco": "Recommendation",
         "filter_status": "Status",
         "filter_all": "All",
-        "search_ph": "Filter by id, title, evidence, recipe...",
+        "search_ph": "Filter by finding, evidence, recipe...",
         "detail_ph": "Select a row to inspect evidence and recommendation.",
+        "detail_status": "Status",
+        "detail_severity": "Severity",
+        "detail_evidence": "Evidence",
         "no_match": "No row matches the current filter.",
         "overview_table": "Normalized findings from the last successful scan of each module",
         "security_table": "CVE findings and health checks",
@@ -52,11 +63,14 @@ STRINGS: dict[str, dict[str, str]] = {
         "json_error": "Engine stdout is not parseable JSON: {err}",
         "timeout": "Engine timed out after {sec} seconds.",
         "scan_ok": "Scan finished. Gate {gate}. Rows {n}.",
+        "status_overview": "Overview gate {gate}. {n} findings.",
+        "status_module": "{module} gate {gate}. {n} rows.",
         "scanning": "Scanning {module}...",
         "scanning_all": "Scanning the three engines...",
         "busy": "An engine command is already running.",
         "apply_need_scan": "Apply stays closed until a schema-valid scan exists.",
         "apply_blocked_helper": "Performance helper trust is FAIL. Repair helper ownership before apply.",
+        "apply_cancelled": "Apply cancelled.",
         "security_handoff": (
             "Full CVE apply stays in Security Center. This panel shows the plan and does not start a privileged helper."
         ),
@@ -90,14 +104,28 @@ STRINGS: dict[str, dict[str, str]] = {
         "jump": "Open module",
         "offline_note": "Drivers scans stay offline in this wave.",
         "plan_empty": "No plan snapshot yet.",
+        "plan_need_click": "Scan finished. Click Plan to build the drivers snapshot.",
+        "plan_cve_lead": "Helper installed: {helper}. Full upgrade required: {upgrade}. Reboot recommended: {reboot}.",
+        "plan_perf_lead": "Helper trusted: {trusted}. Reboot required: {reboot}. Confirm required: {confirm}.",
+        "plan_drivers_lead": "Full upgrade required: {upgrade}. Pending upgrades: {pending}.",
+        "plan_safe_command": "Safe command: {cmd}",
+        "plan_manual_only": "Manual only:",
+        "plan_recipes": "Recipes:",
         "yes": "yes",
         "no": "no",
     },
     "pt": {
         "window_title": "Preceptor OS — Painel",
         "eyebrow": "PRECEPTOR OS  ·  PAINEL DO HOST",
-        "title": "Segurança, desempenho e drivers no mesmo host",
-        "subtitle": "Varreduras só de leitura. O apply segue o contrato de confirmação de cada motor.",
+        "title_overview": "Visão geral",
+        "title_security": "Segurança",
+        "title_performance": "Desempenho",
+        "title_drivers": "Drivers",
+        "subtitle_wait": "Aguardando o primeiro scan desta seção.",
+        "subtitle_overview": "Gate {gate}  ·  {n} achados  ·  {fail} FAIL  ·  {warn} WARN",
+        "subtitle_security": "Gate {gate}  ·  CRÍTICAS {crit}  ·  KEV {kev}  ·  {n} linhas",
+        "subtitle_performance": "Gate {gate}  ·  FAIL {fail}  ·  WARN {warn}  ·  PASS {pass_}",
+        "subtitle_drivers": "Gate {gate}  ·  FAIL {fail}  ·  WARN {warn}  ·  PASS {pass_}",
         "nav_overview": "Visão geral",
         "nav_security": "Segurança",
         "nav_performance": "Desempenho",
@@ -122,13 +150,17 @@ STRINGS: dict[str, dict[str, str]] = {
         "col_status": "Status",
         "col_severity": "Severidade",
         "col_id": "Id",
-        "col_title": "Título",
+        "col_finding": "Achado",
+        "col_title": "Achado",
         "col_detail": "Detalhe",
         "col_reco": "Recomendação",
         "filter_status": "Status",
         "filter_all": "Todos",
-        "search_ph": "Filtrar por id, título, evidência, receita...",
+        "search_ph": "Filtrar por achado, evidência, receita...",
         "detail_ph": "Selecione uma linha para inspecionar evidência e recomendação.",
+        "detail_status": "Status",
+        "detail_severity": "Severidade",
+        "detail_evidence": "Evidência",
         "no_match": "Nenhuma linha corresponde ao filtro atual.",
         "overview_table": "Achados normalizados do último scan válido de cada módulo",
         "security_table": "Achados CVE e checks de saúde",
@@ -142,11 +174,14 @@ STRINGS: dict[str, dict[str, str]] = {
         "json_error": "Stdout do motor não é JSON parseável: {err}",
         "timeout": "Motor excedeu o tempo limite de {sec} segundos.",
         "scan_ok": "Scan concluído. Gate {gate}. Linhas {n}.",
+        "status_overview": "Gate da visão geral {gate}. {n} achados.",
+        "status_module": "Gate de {module} {gate}. {n} linhas.",
         "scanning": "A varrer {module}...",
         "scanning_all": "A varrer os três motores...",
         "busy": "Já existe um comando do motor em execução.",
         "apply_need_scan": "O apply permanece fechado até existir um scan com schema válido.",
         "apply_blocked_helper": "A confiança do helper de desempenho está FAIL. Corrija o ownership antes do apply.",
+        "apply_cancelled": "Aplicação cancelada.",
         "security_handoff": (
             "O apply completo de CVE fica no Security Center. Este painel mostra o plano e não inicia helper privilegiado."
         ),
@@ -180,6 +215,13 @@ STRINGS: dict[str, dict[str, str]] = {
         "jump": "Abrir módulo",
         "offline_note": "Os scans de drivers permanecem offline nesta onda.",
         "plan_empty": "Ainda não há snapshot de plano.",
+        "plan_need_click": "Scan concluído. Clique em Plano para montar o snapshot de drivers.",
+        "plan_cve_lead": "Helper instalado: {helper}. Upgrade completo necessário: {upgrade}. Reboot recomendado: {reboot}.",
+        "plan_perf_lead": "Helper confiável: {trusted}. Reboot necessário: {reboot}. Confirmação obrigatória: {confirm}.",
+        "plan_drivers_lead": "Upgrade completo necessário: {upgrade}. Upgrades pendentes: {pending}.",
+        "plan_safe_command": "Comando seguro: {cmd}",
+        "plan_manual_only": "Somente manual:",
+        "plan_recipes": "Receitas:",
         "yes": "sim",
         "no": "não",
     },
@@ -187,8 +229,8 @@ STRINGS: dict[str, dict[str, str]] = {
 
 
 def t(locale: str, key: str, **kwargs: object) -> str:
-    table = STRINGS.get(locale) or STRINGS["en"]
-    text = table.get(key) or STRINGS["en"][key]
+    table = STRINGS.get(locale) or STRINGS["pt"]
+    text = table.get(key) or STRINGS["en"].get(key) or STRINGS["pt"][key]
     if kwargs:
         return text.format(**kwargs)
     return text

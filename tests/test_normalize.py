@@ -17,6 +17,8 @@ from preceptor_panel.adapters.perf import adapt_perf
 from preceptor_panel.contracts import (
     cve_scan_argv,
     drivers_apply_argv,
+    drivers_lookup_argv,
+    drivers_plan_argv,
     drivers_scan_argv,
     perf_apply_argv,
     perf_scan_argv,
@@ -140,10 +142,38 @@ class NormalizeTests(unittest.TestCase):
             "--json",
             "scan",
         ])
+        self.assertEqual(drivers_scan_argv("/usr/bin/preceptor-drivers", "pt"), [
+            "/usr/bin/preceptor-drivers",
+            "--offline",
+            "--json",
+            "--lang",
+            "pt",
+            "scan",
+        ])
+        self.assertEqual(drivers_lookup_argv("/usr/bin/preceptor-drivers", "pt"), [
+            "/usr/bin/preceptor-drivers",
+            "--offline",
+            "--json",
+            "--lang",
+            "pt",
+            "lookup",
+        ])
+        self.assertEqual(drivers_plan_argv("/usr/bin/preceptor-drivers", "en"), [
+            "/usr/bin/preceptor-drivers",
+            "--offline",
+            "--json",
+            "--lang",
+            "en",
+            "plan",
+        ])
         self.assertEqual(perf_apply_argv("/opt/perf"), ["/opt/perf", "apply", "--confirm"])
         self.assertEqual(
             drivers_apply_argv("/opt/drivers"),
             ["/opt/drivers", "--offline", "--json", "apply", "--yes"],
+        )
+        self.assertEqual(
+            drivers_apply_argv("/opt/drivers", "pt"),
+            ["/opt/drivers", "--offline", "--json", "--lang", "pt", "apply", "--yes"],
         )
 
     def test_resolver_rejects_url_and_rfc1918(self) -> None:

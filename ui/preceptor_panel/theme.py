@@ -25,13 +25,16 @@ QMainWindow, QWidget {
     font-family: 'Noto Sans', sans-serif;
     font-size: 12.5px;
 }
-QFrame#HeaderCard, QFrame#KpiCard, QFrame#DetailCard, QFrame#BannerCard, QFrame#NavRail, QFrame#ModuleCard {
+QFrame#HeaderCard, QFrame#KpiCard, QFrame#DetailCard, QFrame#BannerCard, QFrame#ErrorBanner, QFrame#NavRail, QFrame#ModuleCard {
     background-color: #11141B;
     border: 1px solid #2B3242;
     border-radius: 10px;
 }
-QFrame#BannerCard {
+QFrame#BannerCard, QFrame#ErrorBanner {
     border-left: 4px solid #D11F2C;
+}
+QFrame#ErrorBanner {
+    background-color: #1A1216;
 }
 QFrame#NavRail {
     border-radius: 0px;
@@ -97,6 +100,14 @@ QPushButton#PrimaryBtn {
 QPushButton#PrimaryBtn:hover {
     background-color: #DF2938;
 }
+QPushButton#PlanBtn {
+    background-color: #1D222D;
+    color: #F8FAFC;
+    border: 1px solid #D11F2C;
+}
+QPushButton#PlanBtn:hover {
+    background-color: #2A1A20;
+}
 QPushButton#NavBtn {
     text-align: left;
     padding: 10px 12px;
@@ -146,6 +157,12 @@ QPlainTextEdit {
     border-radius: 6px;
     font-family: 'JetBrains Mono', 'Noto Sans Mono', monospace;
     font-size: 11.5px;
+}
+QPlainTextEdit#DetailPane, QPlainTextEdit#PlanPane {
+    font-family: 'Noto Sans', sans-serif;
+    font-size: 12.5px;
+    color: #ECEAE4;
+    padding: 8px;
 }
 QScrollArea {
     background-color: transparent;

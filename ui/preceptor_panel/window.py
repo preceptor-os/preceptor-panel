@@ -5,13 +5,12 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Callable
 
-from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QFont, QIcon, QKeySequence, QShortcut
+from PyQt6.QtCore import QEvent, QRect, Qt, QTimer
+from PyQt6.QtGui import QFont, QGuiApplication, QIcon, QKeySequence, QShortcut
 from PyQt6.QtWidgets import (
     QAbstractItemView,
     QComboBox,
     QFrame,
-    QGridLayout,
     QHBoxLayout,
     QHeaderView,
     QLabel,
@@ -46,9 +45,17 @@ from preceptor_panel.contracts import (
     security_center_argv,
 )
 from preceptor_panel.decode import parse_drivers_apply, parse_single_object
+from preceptor_panel.findings_i18n import localize_findings
 from preceptor_panel.i18n import t
 from preceptor_panel.model import ModuleSnapshot, PanelFinding, SchemaError
 from preceptor_panel.normalize import aggregate_gate, count_status, overview_findings, sort_findings
+from preceptor_panel.present import (
+    format_finding_detail,
+    module_label,
+    render_drivers_plan,
+    render_perf_plan,
+    render_security_plan,
+)
 from preceptor_panel.resolve import resolve_all_engines, resolve_security_center
 from preceptor_panel.runner import RunResult, launch_detached
 from preceptor_panel.theme import logo_path, severity_color, status_color
@@ -56,6 +63,12 @@ from preceptor_panel.workers import ArgvWorker
 
 NAV_ORDER = ("overview", "security", "performance", "drivers")
 MODULE_KEYS = ("security", "performance", "drivers")
+TITLE_KEYS = {
+    "overview": "title_overview",
+    "security": "title_security",
+    "performance": "title_performance",
+    "drivers": "title_drivers",
+}
 
 
 def _tabular(label: QLabel) -> None:
@@ -68,7 +81,7 @@ def _kpi_card(title: str) -> tuple[QFrame, QLabel, QLabel]:
     card = QFrame()
     card.setObjectName("KpiCard")
     layout = QVBoxLayout(card)
-    layout.setContentsMargins(10, 6, 10, 6)
+    layout.setContentsMargins(8, 4, 8, 4)
     layout.setSpacing(1)
     caption = QLabel(title)
     caption.setObjectName("KpiLabel")
@@ -80,20 +93,36 @@ def _kpi_card(title: str) -> tuple[QFrame, QLabel, QLabel]:
     return card, caption, value
 
 
-TABLE_MIN_HEIGHT = 220
-ROW_HEIGHT = 28
+def _error_banner() -> tuple[QFrame, QLabel]:
+    banner = QFrame()
+    banner.setObjectName("ErrorBanner")
+    layout = QVBoxLayout(banner)
+    layout.setContentsMargins(12, 8, 12, 8)
+    label = QLabel()
+    label.setWordWrap(True)
+    layout.addWidget(label)
+    banner.hide()
+    return banner, label
+
+
+TABLE_MIN_HEIGHT = 120
+ROW_HEIGHT = 26
 ROW_MIN_HEIGHT = 24
+PLAN_MIN_HEIGHT = 100
+DETAIL_MIN_HEIGHT = 88
 
 
 class FindingTable(QWidget):
-    def __init__(self, show_module: bool, parent: QWidget | None = None):
+    def __init__(self, show_module: bool, parent: QWidget | None = None, embed_detail: bool = True):
         super().__init__(parent)
         self.show_module = show_module
+        self.embed_detail = embed_detail
         self.rows: list[PanelFinding] = []
         self.filtered: list[PanelFinding] = []
+        self.locale = "pt"
         expanding = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.setSizePolicy(expanding)
-        self.setMinimumHeight(TABLE_MIN_HEIGHT + 40)
+        self.setMinimumHeight(160 if not embed_detail else 220)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(8)
@@ -108,52 +137,77 @@ class FindingTable(QWidget):
         filters.addWidget(self.search, 1)
         layout.addLayout(filters)
 
-        self.splitter = QSplitter(Qt.Orientation.Vertical)
-        self.splitter.setChildrenCollapsible(False)
-        self.splitter.setSizePolicy(expanding)
-        self.table = QTableWidget(0, 7 if show_module else 6)
+        cols = 5 if show_module else 4
+        self.table = QTableWidget(0, cols)
         self.table.setAlternatingRowColors(True)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-        self.table.setWordWrap(False)
+        self.table.setWordWrap(True)
         self.table.setTextElideMode(Qt.TextElideMode.ElideRight)
         self.table.setSizePolicy(expanding)
         self.table.setMinimumHeight(TABLE_MIN_HEIGHT)
         self.table.verticalHeader().setVisible(False)
         self.table.verticalHeader().setDefaultSectionSize(ROW_HEIGHT)
         self.table.verticalHeader().setMinimumSectionSize(ROW_MIN_HEIGHT)
-        self.table.horizontalHeader().setStretchLastSection(True)
-        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+        header = self.table.horizontalHeader()
+        header.setStretchLastSection(True)
+        header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
         self.detail = QPlainTextEdit()
+        self.detail.setObjectName("DetailPane")
         self.detail.setReadOnly(True)
-        self.detail.setMinimumHeight(64)
-        self.detail.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        self.detail.setMinimumHeight(DETAIL_MIN_HEIGHT)
+        self.detail.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        self.splitter = QSplitter(Qt.Orientation.Vertical)
+        self.splitter.setChildrenCollapsible(False)
+        self.splitter.setSizePolicy(expanding)
         self.splitter.addWidget(self.table)
-        self.splitter.addWidget(self.detail)
-        self.splitter.setStretchFactor(0, 3)
-        self.splitter.setStretchFactor(1, 1)
-        self.splitter.setSizes([480, 140])
-        layout.addWidget(self.splitter, 1)
+        if embed_detail:
+            self.splitter.addWidget(self.detail)
+            self.splitter.setStretchFactor(0, 3)
+            self.splitter.setStretchFactor(1, 2)
+            self.splitter.setSizes([220, 160])
+            layout.addWidget(self.splitter, 1)
+        else:
+            layout.addWidget(self.table, 1)
 
         self.status_combo.currentIndexChanged.connect(self._refilter)
         self.search.textChanged.connect(self._refilter)
         self.table.itemSelectionChanged.connect(self._show_detail)
 
+    def _finding_col(self) -> int:
+        return 3 if self.show_module else 2
+
+    def _reco_col(self) -> int:
+        return 4 if self.show_module else 3
+
+    def _apply_column_modes(self) -> None:
+        header = self.table.horizontalHeader()
+        last = self.table.columnCount() - 1
+        for col in range(self.table.columnCount()):
+            if col == self._finding_col() or col == self._reco_col() or col == last:
+                header.setSectionResizeMode(col, QHeaderView.ResizeMode.Stretch)
+            else:
+                header.setSectionResizeMode(col, QHeaderView.ResizeMode.ResizeToContents)
+
     def _normalize_row_heights(self) -> None:
         self.table.resizeRowsToContents()
         for row in range(self.table.rowCount()):
             height = self.table.rowHeight(row)
-            if height < ROW_MIN_HEIGHT or height > 32:
+            if height < ROW_MIN_HEIGHT:
                 self.table.setRowHeight(row, ROW_HEIGHT)
+            elif height > 56:
+                self.table.setRowHeight(row, 56)
 
     def showEvent(self, event) -> None:
         super().showEvent(event)
-        self.splitter.setSizes([480, 140])
+        if self.embed_detail:
+            self.splitter.setSizes([220, 160])
         if self.table.height() < TABLE_MIN_HEIGHT:
             self.table.setMinimumHeight(TABLE_MIN_HEIGHT)
 
     def set_headers(self, locale: str) -> None:
+        self.locale = locale
         self.filter_label.setText(t(locale, "filter_status"))
         current = self.status_combo.currentData()
         self.status_combo.blockSignals(True)
@@ -172,24 +226,25 @@ class FindingTable(QWidget):
             [
                 t(locale, "col_status"),
                 t(locale, "col_severity"),
-                t(locale, "col_id"),
-                t(locale, "col_title"),
-                t(locale, "col_detail"),
+                t(locale, "col_finding"),
                 t(locale, "col_reco"),
             ]
         )
         self.table.setColumnCount(len(headers))
         self.table.setHorizontalHeaderLabels(headers)
-        if not self.filtered:
+        self._apply_column_modes()
+        if self.filtered:
+            self._show_detail()
+        else:
             self.detail.setPlainText(t(locale, "detail_ph"))
 
     def set_rows(self, rows: list[PanelFinding], locale: str) -> None:
-        self.rows = list(rows)
         self.locale = locale
+        self.rows = localize_findings(list(rows), locale)
         self._refilter()
 
     def _refilter(self) -> None:
-        locale = getattr(self, "locale", "en")
+        locale = getattr(self, "locale", "pt")
         wanted = self.status_combo.currentData() or ""
         needle = self.search.text().strip().lower()
         filtered: list[PanelFinding] = []
@@ -197,7 +252,16 @@ class FindingTable(QWidget):
             if wanted and row.status != wanted:
                 continue
             blob = " ".join(
-                [row.module, row.id, row.status, row.severity, row.title, row.detail, row.recommendation]
+                [
+                    module_label(locale, row.module),
+                    row.module,
+                    row.id,
+                    row.status,
+                    row.severity,
+                    row.title,
+                    row.detail,
+                    row.recommendation,
+                ]
             ).lower()
             if needle and needle not in blob:
                 continue
@@ -206,16 +270,16 @@ class FindingTable(QWidget):
         self.table.setRowCount(len(filtered))
         bold = QFont()
         bold.setBold(True)
+        finding_col = self._finding_col()
         for r, item in enumerate(filtered):
             values: list[str] = []
             if self.show_module:
-                values.append(item.module)
-            values.extend(
-                [item.status, item.severity, item.id, item.title, item.detail, item.recommendation]
-            )
+                values.append(module_label(locale, item.module))
+            finding = item.title if item.title != item.id else (item.detail or item.title)
+            values.extend([item.status, item.severity, finding, item.recommendation])
             for c, text in enumerate(values):
                 cell = QTableWidgetItem(text)
-                cell.setToolTip(text)
+                cell.setToolTip(text if c != finding_col else f"{item.title}\n{item.id}")
                 status_col = 1 if self.show_module else 0
                 sev_col = 2 if self.show_module else 1
                 if c == status_col:
@@ -223,10 +287,13 @@ class FindingTable(QWidget):
                     cell.setFont(bold)
                 if c == sev_col:
                     cell.setForeground(severity_color(item.severity))
+                if c == finding_col:
+                    cell.setToolTip(values[c])
                 self.table.setItem(r, c, cell)
         self._normalize_row_heights()
         if filtered:
             self.table.selectRow(0)
+            self._show_detail()
         else:
             self.detail.setPlainText(t(locale, "no_match") if self.rows else t(locale, "detail_ph"))
 
@@ -238,23 +305,15 @@ class FindingTable(QWidget):
         if row < 0 or row >= len(self.filtered):
             return
         item = self.filtered[row]
-        self.detail.setPlainText(
-            f"module: {item.module}\n"
-            f"id: {item.id}\n"
-            f"status: {item.status}    severity: {item.severity}\n"
-            f"title: {item.title}\n"
-            f"detail: {item.detail}\n"
-            f"recommendation: {item.recommendation}"
-        )
+        self.detail.setPlainText(format_finding_detail(item, getattr(self, "locale", "pt")))
 
 
 class PanelWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
-        self.locale = "en"
+        self.locale = "pt"
         self.setWindowTitle(t(self.locale, "window_title"))
-        self.resize(1280, 800)
-        self.setMinimumSize(960, 640)
+        self._fit_to_available_screen()
         icon = logo_path()
         if icon is not None:
             self.setWindowIcon(QIcon(str(icon)))
@@ -269,6 +328,8 @@ class PanelWindow(QMainWindow):
         self.pending_all = 0
         self.nav_buttons: dict[str, QPushButton] = {}
         self.current_nav = "overview"
+        self.section_message: str | None = None
+        self.drivers_plan_raw: dict[str, Any] | None = None
 
         self._build_ui()
         self._apply_locale()
@@ -276,6 +337,73 @@ class PanelWindow(QMainWindow):
         QShortcut(QKeySequence("F5"), self, activated=self._scan_current)
         QShortcut(QKeySequence("Ctrl+L"), self, activated=self._toggle_locale)
         self.scan_all()
+
+    def _screen(self):
+        return self.screen() or QGuiApplication.primaryScreen()
+
+    def _floating_panel_reserve(self) -> int:
+        screen = self._screen()
+        if screen is None:
+            return 0
+        full = screen.geometry()
+        avail = screen.availableGeometry()
+        if avail.height() < full.height() - 2 or avail.width() < full.width() - 2:
+            return 0
+        if full.height() <= 800:
+            return 54
+        return 0
+
+    def _work_area(self):
+        screen = self._screen()
+        if screen is None:
+            return None
+        avail = screen.availableGeometry()
+        reserve = self._floating_panel_reserve()
+        if reserve <= 0:
+            return avail
+        return QRect(avail.x(), avail.y(), avail.width(), max(420, avail.height() - reserve))
+
+    def _fit_to_available_screen(self) -> None:
+        geo = self._work_area()
+        avail_w = geo.width() if geo is not None else 1280
+        avail_h = geo.height() if geo is not None else 800
+        min_w = min(720, max(640, avail_w - 16))
+        min_h = min(460, max(400, avail_h - 16))
+        self.setMinimumSize(min_w, min_h)
+        target_w = max(min_w, avail_w - 12)
+        target_h = max(min_h, avail_h - 8)
+        self.resize(target_w, target_h)
+        if geo is not None:
+            self.move(geo.x() + 6, geo.y() + 4)
+
+    def _constrain_to_work_area(self) -> None:
+        geo = self._work_area()
+        if geo is None:
+            return
+        frame = self.frameGeometry()
+        overflow = (
+            frame.bottom() > geo.bottom()
+            or frame.top() < geo.top()
+            or frame.right() > geo.right()
+            or frame.left() < geo.left()
+        )
+        if self.isMaximized() and self._floating_panel_reserve() > 0:
+            self.showNormal()
+            overflow = True
+        if overflow:
+            self.setGeometry(geo.adjusted(4, 2, -4, -2))
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        QTimer.singleShot(0, self._constrain_to_work_area)
+
+    def changeEvent(self, event) -> None:
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.WindowStateChange:
+            QTimer.singleShot(0, self._constrain_to_work_area)
+
+    def _drivers_lang(self) -> str:
+        return "pt" if self.locale == "pt" else "en"
 
     def _build_ui(self) -> None:
         root = QWidget()
@@ -315,13 +443,13 @@ class PanelWindow(QMainWindow):
 
         body = QWidget()
         body_layout = QVBoxLayout(body)
-        body_layout.setContentsMargins(16, 10, 16, 8)
-        body_layout.setSpacing(8)
+        body_layout.setContentsMargins(12, 8, 12, 6)
+        body_layout.setSpacing(6)
 
         header = QFrame()
         header.setObjectName("HeaderCard")
         header_layout = QHBoxLayout(header)
-        header_layout.setContentsMargins(12, 8, 12, 8)
+        header_layout.setContentsMargins(12, 6, 12, 6)
         titles = QVBoxLayout()
         self.eyebrow = QLabel()
         self.eyebrow.setObjectName("Eyebrow")
@@ -335,7 +463,6 @@ class PanelWindow(QMainWindow):
         titles.addWidget(self.subtitle)
         header_layout.addLayout(titles, 1)
         self.scan_all_btn = QPushButton()
-        self.scan_all_btn.setObjectName("PrimaryBtn")
         self.scan_all_btn.clicked.connect(self.scan_all)
         header_layout.addWidget(self.scan_all_btn, 0, Qt.AlignmentFlag.AlignTop)
         body_layout.addWidget(header)
@@ -360,6 +487,7 @@ class PanelWindow(QMainWindow):
         self.log = QPlainTextEdit()
         self.log.setReadOnly(True)
         self.log.setMaximumHeight(64)
+        self.log.hide()
         body_layout.addWidget(self.log)
         shell.addWidget(body, 1)
         self.show_section("overview")
@@ -419,6 +547,28 @@ class PanelWindow(QMainWindow):
         layout.addWidget(self.ov_table, 1)
         return page
 
+    def _detail_plan_split(self, detail: QPlainTextEdit, plan_label: QLabel, plan: QPlainTextEdit) -> QSplitter:
+        split = QSplitter(Qt.Orientation.Horizontal)
+        split.setChildrenCollapsible(False)
+        left = QWidget()
+        left_layout = QVBoxLayout(left)
+        left_layout.setContentsMargins(0, 0, 0, 0)
+        left_layout.setSpacing(4)
+        left_layout.addWidget(detail)
+        right = QWidget()
+        right_layout = QVBoxLayout(right)
+        right_layout.setContentsMargins(0, 0, 0, 0)
+        right_layout.setSpacing(4)
+        right_layout.addWidget(plan_label)
+        right_layout.addWidget(plan, 1)
+        split.addWidget(left)
+        split.addWidget(right)
+        split.setStretchFactor(0, 1)
+        split.setStretchFactor(1, 1)
+        split.setMinimumHeight(PLAN_MIN_HEIGHT + 8)
+        split.setMaximumHeight(156)
+        return split
+
     def _module_toolbar(self, scan_slot: Callable[[], None]) -> tuple[QHBoxLayout, QPushButton]:
         bar = QHBoxLayout()
         scan_btn = QPushButton()
@@ -437,6 +587,9 @@ class PanelWindow(QMainWindow):
         self.sec_open_btn.clicked.connect(self.open_security_center)
         bar.addWidget(self.sec_open_btn)
         layout.addLayout(bar)
+
+        self.sec_error_banner, self.sec_error_label = _error_banner()
+        layout.addWidget(self.sec_error_banner)
 
         kpis = QHBoxLayout()
         self.sec_gate_card, self.sec_gate_caption, self.sec_gate_value = _kpi_card("GATE")
@@ -459,18 +612,18 @@ class PanelWindow(QMainWindow):
         self.sec_table_label = QLabel()
         self.sec_table_label.setObjectName("Sub")
         layout.addWidget(self.sec_table_label)
-        self.sec_table = FindingTable(show_module=False)
+        self.sec_table = FindingTable(show_module=False, embed_detail=False)
         self.sec_table.setSizePolicy(
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
         )
         layout.addWidget(self.sec_table, 1)
         self.sec_plan_label = QLabel()
         self.sec_plan_label.setObjectName("KpiLabel")
-        layout.addWidget(self.sec_plan_label)
         self.sec_plan = QPlainTextEdit()
+        self.sec_plan.setObjectName("PlanPane")
         self.sec_plan.setReadOnly(True)
-        self.sec_plan.setMaximumHeight(140)
-        layout.addWidget(self.sec_plan)
+        self.sec_plan.setMinimumHeight(PLAN_MIN_HEIGHT)
+        layout.addWidget(self._detail_plan_split(self.sec_table.detail, self.sec_plan_label, self.sec_plan))
         return page
 
     def _build_performance_page(self) -> QWidget:
@@ -487,6 +640,9 @@ class PanelWindow(QMainWindow):
         bar.addWidget(self.perf_revert_btn)
         layout.addLayout(bar)
 
+        self.perf_error_banner, self.perf_error_label = _error_banner()
+        layout.addWidget(self.perf_error_banner)
+
         kpis = QHBoxLayout()
         self.perf_gate_card, self.perf_gate_caption, self.perf_gate_value = _kpi_card("GATE")
         self.perf_fail_card, self.perf_fail_caption, self.perf_fail_value = _kpi_card("FAIL")
@@ -499,18 +655,18 @@ class PanelWindow(QMainWindow):
         self.perf_table_label = QLabel()
         self.perf_table_label.setObjectName("Sub")
         layout.addWidget(self.perf_table_label)
-        self.perf_table = FindingTable(show_module=False)
+        self.perf_table = FindingTable(show_module=False, embed_detail=False)
         self.perf_table.setSizePolicy(
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
         )
         layout.addWidget(self.perf_table, 1)
         self.perf_plan_label = QLabel()
         self.perf_plan_label.setObjectName("KpiLabel")
-        layout.addWidget(self.perf_plan_label)
         self.perf_plan = QPlainTextEdit()
+        self.perf_plan.setObjectName("PlanPane")
         self.perf_plan.setReadOnly(True)
-        self.perf_plan.setMaximumHeight(140)
-        layout.addWidget(self.perf_plan)
+        self.perf_plan.setMinimumHeight(PLAN_MIN_HEIGHT)
+        layout.addWidget(self._detail_plan_split(self.perf_table.detail, self.perf_plan_label, self.perf_plan))
         return page
 
     def _build_drivers_page(self) -> QWidget:
@@ -521,6 +677,7 @@ class PanelWindow(QMainWindow):
         self.drv_lookup_btn = QPushButton()
         self.drv_lookup_btn.clicked.connect(self.lookup_drivers)
         self.drv_plan_btn = QPushButton()
+        self.drv_plan_btn.setObjectName("PlanBtn")
         self.drv_plan_btn.clicked.connect(self.plan_drivers)
         self.drv_apply_btn = QPushButton()
         self.drv_apply_btn.setObjectName("PrimaryBtn")
@@ -529,6 +686,9 @@ class PanelWindow(QMainWindow):
         bar.addWidget(self.drv_plan_btn)
         bar.addWidget(self.drv_apply_btn)
         layout.addLayout(bar)
+
+        self.drv_error_banner, self.drv_error_label = _error_banner()
+        layout.addWidget(self.drv_error_banner)
 
         kpis = QHBoxLayout()
         self.drv_gate_card, self.drv_gate_caption, self.drv_gate_value = _kpi_card("GATE")
@@ -545,26 +705,24 @@ class PanelWindow(QMainWindow):
         self.drv_table_label = QLabel()
         self.drv_table_label.setObjectName("Sub")
         layout.addWidget(self.drv_table_label)
-        self.drv_table = FindingTable(show_module=False)
+        self.drv_table = FindingTable(show_module=False, embed_detail=False)
         self.drv_table.setSizePolicy(
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
         )
         layout.addWidget(self.drv_table, 1)
         self.drv_plan_label = QLabel()
         self.drv_plan_label.setObjectName("KpiLabel")
-        layout.addWidget(self.drv_plan_label)
         self.drv_plan = QPlainTextEdit()
+        self.drv_plan.setObjectName("PlanPane")
         self.drv_plan.setReadOnly(True)
-        self.drv_plan.setMaximumHeight(140)
-        layout.addWidget(self.drv_plan)
+        self.drv_plan.setMinimumHeight(PLAN_MIN_HEIGHT)
+        layout.addWidget(self._detail_plan_split(self.drv_table.detail, self.drv_plan_label, self.drv_plan))
         return page
 
     def _apply_locale(self) -> None:
         loc = self.locale
         self.setWindowTitle(t(loc, "window_title"))
         self.eyebrow.setText(t(loc, "eyebrow"))
-        self.title.setText(t(loc, "title"))
-        self.subtitle.setText(t(loc, "subtitle"))
         self.scan_all_btn.setText(t(loc, "scan_all"))
         self.locale_btn.setText(t(loc, "locale_btn"))
         self.nav_buttons["overview"].setText(t(loc, "nav_overview"))
@@ -625,21 +783,27 @@ class PanelWindow(QMainWindow):
         self.drv_plan_label.setText(t(loc, "drivers_plan"))
         self.drv_table.locale = loc
         self.drv_table.set_headers(loc)
+        self.section_message = None
         self._refresh_all_views()
 
     def _toggle_locale(self) -> None:
-        self.locale = "pt" if self.locale == "en" else "en"
+        self.locale = "en" if self.locale == "pt" else "pt"
         self._apply_locale()
+        if self.engines.get("drivers") and not self._busy():
+            self.scan_drivers()
 
     def show_section(self, nav_id: str) -> None:
         if nav_id not in self.pages:
             return
         self.current_nav = nav_id
+        self.section_message = None
         self.stack.setCurrentWidget(self.pages[nav_id])
         for key, btn in self.nav_buttons.items():
             btn.setProperty("active", "true" if key == nav_id else "false")
             btn.style().unpolish(btn)
             btn.style().polish(btn)
+        self._refresh_header()
+        self._refresh_status_line()
         if nav_id in MODULE_KEYS and self.snapshots.get(nav_id) is None and not self._busy():
             self._scan_module(nav_id)
 
@@ -654,8 +818,8 @@ class PanelWindow(QMainWindow):
         self.sec_scan_btn.setEnabled(not busy)
         self.perf_scan_btn.setEnabled(not busy)
         self.drv_scan_btn.setEnabled(not busy)
-        self.drv_lookup_btn.setEnabled(not busy)
-        self.drv_plan_btn.setEnabled(not busy)
+        self.drv_lookup_btn.setEnabled(not busy and bool(self.engines.get("drivers")))
+        self.drv_plan_btn.setEnabled(not busy and bool(self.engines.get("drivers")))
         self._sync_apply_buttons()
 
     def _sync_apply_buttons(self) -> None:
@@ -677,6 +841,7 @@ class PanelWindow(QMainWindow):
         self.sec_open_btn.setEnabled(True)
 
     def _append_log(self, line: str) -> None:
+        self.log.show()
         self.log.appendPlainText(line)
 
     def _scan_current(self) -> None:
@@ -691,16 +856,21 @@ class PanelWindow(QMainWindow):
 
     def scan_all(self) -> None:
         if self._busy():
-            self.status_line.setText(t(self.locale, "busy"))
+            self.section_message = t(self.locale, "busy")
+            self._refresh_status_line()
             return
         self.pending_all = 0
-        self.status_line.setText(t(self.locale, "scanning_all"))
+        self.section_message = t(self.locale, "scanning_all")
+        self._refresh_status_line()
         for module in MODULE_KEYS:
             started = self._scan_module(module, from_all=True)
             if started:
                 self.pending_all += 1
         if self.pending_all == 0:
+            self.section_message = None
             self._refresh_overview()
+            self._refresh_header()
+            self._refresh_status_line()
             self._set_busy_ui()
 
     def scan_security(self) -> None:
@@ -727,7 +897,27 @@ class PanelWindow(QMainWindow):
             return cve_scan_argv(engine), TIMEOUTS["cve_scan"]
         if module == "performance":
             return perf_scan_argv(engine), TIMEOUTS["perf_scan"]
-        return drivers_scan_argv(engine), TIMEOUTS["drivers_scan"]
+        return drivers_scan_argv(engine, self._drivers_lang()), TIMEOUTS["drivers_scan"]
+
+    def _set_module_error(self, module: str, message: str) -> None:
+        self.module_errors[module] = message
+        banners = {
+            "security": (self.sec_error_banner, self.sec_error_label),
+            "performance": (self.perf_error_banner, self.perf_error_label),
+            "drivers": (self.drv_error_banner, self.drv_error_label),
+        }
+        banner, label = banners[module]
+        label.setText(message)
+        banner.show()
+
+    def _clear_module_error(self, module: str) -> None:
+        self.module_errors[module] = None
+        banners = {
+            "security": self.sec_error_banner,
+            "performance": self.perf_error_banner,
+            "drivers": self.drv_error_banner,
+        }
+        banners[module].hide()
 
     def _scan_module(self, module: str, from_all: bool = False) -> bool:
         if module in self.inflight:
@@ -736,19 +926,23 @@ class PanelWindow(QMainWindow):
             return False
         engine = self._engine_for(module)
         if not engine:
-            self.module_errors[module] = t(self.locale, "engine_missing")
+            message = t(self.locale, "engine_missing")
+            self._set_module_error(module, message)
             self.snapshots[module] = ModuleSnapshot(
                 module=module,
                 schema_ok=False,
                 gate="PARCIAL",
-                error=t(self.locale, "engine_missing"),
+                error=message,
             )
-            self._append_log(f"{module}: {t(self.locale, 'engine_missing')}")
+            self._append_log(f"{module}: {message}")
+            if not from_all:
+                self.section_message = message
             self._refresh_all_views()
             return False
         argv, timeout_s = self._scan_argv(module, engine)
         if not from_all:
-            self.status_line.setText(t(self.locale, "scanning", module=module))
+            self.section_message = t(self.locale, "scanning", module=module_label(self.locale, module))
+            self._refresh_status_line()
         worker = ArgvWorker(argv, timeout_s, self)
         worker.finished_run.connect(lambda result, mod=module: self._on_scan_done(mod, result))
         self.workers[module] = worker
@@ -759,16 +953,24 @@ class PanelWindow(QMainWindow):
 
     def _run_drivers_read(self, kind: str) -> None:
         if self._busy():
-            self.status_line.setText(t(self.locale, "busy"))
+            self.section_message = t(self.locale, "busy")
+            self._refresh_status_line()
             return
         engine = self.engines.get("drivers")
         if not engine:
-            self._append_log(t(self.locale, "engine_missing"))
+            message = t(self.locale, "engine_missing")
+            self._set_module_error("drivers", message)
+            self.section_message = message
+            self._append_log(message)
+            self._refresh_status_line()
             return
+        lang = self._drivers_lang()
         if kind == "lookup":
-            argv, timeout_s = drivers_lookup_argv(engine), TIMEOUTS["drivers_lookup"]
+            argv, timeout_s = drivers_lookup_argv(engine, lang), TIMEOUTS["drivers_lookup"]
         else:
-            argv, timeout_s = drivers_plan_argv(engine), TIMEOUTS["drivers_plan"]
+            argv, timeout_s = drivers_plan_argv(engine, lang), TIMEOUTS["drivers_plan"]
+        self.section_message = t(self.locale, "scanning", module=module_label(self.locale, "drivers"))
+        self._refresh_status_line()
         worker = ArgvWorker(argv, timeout_s, self)
         worker.finished_run.connect(lambda result, k=kind: self._on_drivers_read_done(k, result))
         self.workers["drivers"] = worker
@@ -811,10 +1013,10 @@ class PanelWindow(QMainWindow):
         try:
             snap = self._parse_scan(module, result)
             self.snapshots[module] = snap
-            self.module_errors[module] = None
-            self.status_line.setText(
-                t(self.locale, "scan_ok", gate=snap.gate, n=len(snap.findings))
-            )
+            self._clear_module_error(module)
+            if module == "drivers":
+                plan = snap.raw.get("plan") if isinstance(snap.raw.get("plan"), dict) else None
+                self.drivers_plan_raw = plan
         except ValueError as exc:
             self.snapshots[module] = ModuleSnapshot(
                 module=module,
@@ -823,11 +1025,14 @@ class PanelWindow(QMainWindow):
                 error=str(exc),
                 engine_path=self._engine_for(module),
             )
-            self.module_errors[module] = str(exc)
+            self._set_module_error(module, str(exc))
             self._append_log(f"{module}: {exc}")
-            self.status_line.setText(str(exc))
         if self.pending_all:
             self.pending_all -= 1
+            if self.pending_all == 0:
+                self.section_message = None
+        elif self.current_nav in {module, "overview"}:
+            self.section_message = None
         self._refresh_all_views()
         self._set_busy_ui()
 
@@ -842,14 +1047,15 @@ class PanelWindow(QMainWindow):
             snap = adapt_drivers(data)
             snap.engine_path = self.engines.get("drivers")
             self.snapshots["drivers"] = snap
-            self.module_errors["drivers"] = None
-            self._render_drivers_plan(data)
-            self.status_line.setText(
-                t(self.locale, "scan_ok", gate=snap.gate, n=len(snap.findings))
-            )
+            self._clear_module_error("drivers")
+            if isinstance(data.get("plan"), dict):
+                self.drivers_plan_raw = data["plan"]
+                self.drv_plan.setPlainText(render_drivers_plan(data["plan"], self.locale))
+            self.section_message = None
         except (ValueError, SchemaError) as exc:
+            self._set_module_error("drivers", str(exc))
             self._append_log(f"drivers {kind}: {exc}")
-            self.status_line.setText(str(exc))
+            self.section_message = str(exc)
         self._refresh_all_views()
         self._set_busy_ui()
 
@@ -858,7 +1064,111 @@ class PanelWindow(QMainWindow):
         self._refresh_security()
         self._refresh_performance()
         self._refresh_drivers()
+        self._refresh_header()
+        self._refresh_status_line()
         self._sync_apply_buttons()
+        self._refresh_error_banners()
+
+    def _refresh_error_banners(self) -> None:
+        mapping = {
+            "security": (self.sec_error_banner, self.sec_error_label),
+            "performance": (self.perf_error_banner, self.perf_error_label),
+            "drivers": (self.drv_error_banner, self.drv_error_label),
+        }
+        for module, (banner, label) in mapping.items():
+            err = self.module_errors.get(module)
+            snap = self.snapshots.get(module)
+            if not err and snap is not None and not snap.ok:
+                err = snap.error
+            if err:
+                if err == t("en", "engine_missing") or err == t("pt", "engine_missing"):
+                    err = t(self.locale, "engine_missing")
+                    self.module_errors[module] = err
+                label.setText(err)
+                banner.show()
+            else:
+                banner.hide()
+
+    def _section_subtitle(self, nav_id: str) -> str:
+        loc = self.locale
+        if nav_id == "overview":
+            rows = overview_findings(self.snapshots)
+            if not rows and all(self.snapshots.get(key) is None for key in MODULE_KEYS):
+                return t(loc, "subtitle_wait")
+            gate = aggregate_gate(self.snapshots)
+            return t(
+                loc,
+                "subtitle_overview",
+                gate=gate,
+                n=len(rows),
+                fail=count_status(rows, "FAIL"),
+                warn=count_status(rows, "WARN"),
+            )
+        snap = self.snapshots.get(nav_id)
+        if snap is None:
+            return t(loc, "subtitle_wait")
+        if not snap.ok:
+            return snap.error or t(loc, "engine_missing")
+        k = snap.kpis
+        if nav_id == "security":
+            return t(
+                loc,
+                "subtitle_security",
+                gate=k.get("gate") or snap.gate,
+                crit=k.get("critical_count") or 0,
+                kev=k.get("kev_count") or 0,
+                n=len(snap.findings),
+            )
+        key = "subtitle_performance" if nav_id == "performance" else "subtitle_drivers"
+        return t(
+            loc,
+            key,
+            gate=k.get("gate") or snap.gate,
+            fail=k.get("fail_count") or 0,
+            warn=k.get("warn_count") or 0,
+            pass_=k.get("pass_count") or 0,
+        )
+
+    def _refresh_header(self) -> None:
+        loc = self.locale
+        nav = self.current_nav
+        self.title.setText(t(loc, TITLE_KEYS.get(nav, "title_overview")))
+        self.subtitle.setText(self._section_subtitle(nav))
+
+    def _refresh_status_line(self) -> None:
+        if self.section_message:
+            self.status_line.setText(self.section_message)
+            return
+        loc = self.locale
+        nav = self.current_nav
+        if self._busy() and self.pending_all:
+            self.status_line.setText(t(loc, "scanning_all"))
+            return
+        if nav == "overview":
+            rows = overview_findings(self.snapshots)
+            if not rows and all(self.snapshots.get(key) is None for key in MODULE_KEYS):
+                self.status_line.setText(t(loc, "subtitle_wait"))
+                return
+            self.status_line.setText(
+                t(loc, "status_overview", gate=aggregate_gate(self.snapshots), n=len(rows))
+            )
+            return
+        snap = self.snapshots.get(nav)
+        if snap is None:
+            self.status_line.setText(t(loc, "subtitle_wait"))
+            return
+        if not snap.ok:
+            self.status_line.setText(snap.error or t(loc, "engine_missing"))
+            return
+        self.status_line.setText(
+            t(
+                loc,
+                "status_module",
+                module=module_label(loc, nav),
+                gate=snap.gate,
+                n=len(snap.findings),
+            )
+        )
 
     def _refresh_overview(self) -> None:
         loc = self.locale
@@ -921,19 +1231,7 @@ class PanelWindow(QMainWindow):
         self.sec_fail_value.setText(str(count_status(snap.findings, "FAIL")))
         self.sec_table.set_rows(sort_findings(snap.findings), loc)
         plan = snap.raw.get("update_plan") if isinstance(snap.raw.get("update_plan"), dict) else {}
-        lines = [
-            f"helper_installed: {plan.get('helper_installed')}",
-            f"full_upgrade_required: {plan.get('full_upgrade_required')}",
-            f"reboot_recommended: {plan.get('reboot_recommended')}",
-            f"warning_note: {plan.get('warning_note') or ''}",
-            "",
-        ]
-        for step in plan.get("steps") or []:
-            lines.append(f"- {step}")
-        if plan.get("safe_command"):
-            lines.append("")
-            lines.append(f"safe_command: {plan.get('safe_command')}")
-        self.sec_plan.setPlainText("\n".join(lines) if plan else t(loc, "plan_empty"))
+        self.sec_plan.setPlainText(render_security_plan(plan, loc) if plan else t(loc, "plan_empty"))
 
     def _refresh_performance(self) -> None:
         snap = self.snapshots.get("performance")
@@ -952,22 +1250,29 @@ class PanelWindow(QMainWindow):
         self.perf_fail_value.setText(str(k.get("fail_count") or 0))
         self.perf_warn_value.setText(str(k.get("warn_count") or 0))
         self.perf_pass_value.setText(str(k.get("pass_count") or 0))
+        localized = localize_findings(sort_findings(snap.findings), loc)
         self.perf_table.set_rows(sort_findings(snap.findings), loc)
         plan = snap.raw.get("plan") if isinstance(snap.raw.get("plan"), dict) else {}
-        lines = [
-            f"helper_trusted: {plan.get('helper_trusted')}",
-            f"helper_path: {plan.get('helper_path')}",
-            f"reboot_required: {plan.get('reboot_required')}",
-            f"requires_confirm: {plan.get('requires_confirm')}",
-            "",
-        ]
-        for step in plan.get("steps") or []:
-            if isinstance(step, dict):
-                lines.append(f"{step.get('order')}. {step.get('id')}: {step.get('detail')}")
-        if plan.get("helper_trusted") is False or k.get("helper_fail"):
-            lines.append("")
-            lines.append(t(loc, "apply_blocked_helper"))
-        self.perf_plan.setPlainText("\n".join(lines) if plan else t(loc, "plan_empty"))
+        rendered = render_perf_plan(plan, loc, helper_fail=bool(k.get("helper_fail"))) if plan else t(loc, "plan_empty")
+        if loc == "pt" and plan:
+            rendered = self._localize_perf_plan_text(rendered, localized)
+        self.perf_plan.setPlainText(rendered)
+
+    def _localize_perf_plan_text(self, text: str, findings: list[PanelFinding]) -> str:
+        # Manual-only recommendations in the plan follow the same PT overlay as the table.
+        by_en: dict[str, str] = {}
+        raw = self.snapshots.get("performance")
+        if raw is None:
+            return text
+        originals = {row.id: row for row in raw.findings}
+        for row in findings:
+            original = originals.get(row.id)
+            if original is not None and original.recommendation and original.recommendation != row.recommendation:
+                by_en[original.recommendation] = row.recommendation
+        out = text
+        for english, portuguese in by_en.items():
+            out = out.replace(english, portuguese)
+        return out
 
     def _refresh_drivers(self) -> None:
         snap = self.snapshots.get("drivers")
@@ -979,8 +1284,7 @@ class PanelWindow(QMainWindow):
             self.drv_pass_value.setText("—")
             self.drv_table.set_rows([], loc)
             err = (snap.error if snap else None) or self.module_errors.get("drivers")
-            if not self.drv_plan.toPlainText():
-                self.drv_plan.setPlainText(err or t(loc, "plan_empty"))
+            self.drv_plan.setPlainText(err or t(loc, "plan_empty"))
             return
         k = snap.kpis
         self.drv_gate_value.setText(str(k.get("gate") or snap.gate))
@@ -988,27 +1292,13 @@ class PanelWindow(QMainWindow):
         self.drv_warn_value.setText(str(k.get("warn_count") or 0))
         self.drv_pass_value.setText(str(k.get("pass_count") or 0))
         self.drv_table.set_rows(sort_findings(snap.findings), loc)
-        if isinstance(snap.raw.get("plan"), dict):
-            self._render_drivers_plan(snap.raw)
-
-    def _render_drivers_plan(self, data: dict[str, Any]) -> None:
-        plan = data.get("plan") if isinstance(data.get("plan"), dict) else {}
-        if not plan:
-            return
-        lines = [
-            f"full_upgrade_required: {plan.get('full_upgrade_required')}",
-            f"pending_upgrades: {plan.get('pending_upgrades')}",
-            "",
-        ]
-        for step in plan.get("steps") or []:
-            lines.append(f"- {step}")
-        recipes = plan.get("recipes") or []
-        if recipes:
-            lines.append("")
-            lines.append("recipes:")
-            for recipe in recipes:
-                lines.append(f"- {recipe}")
-        self.drv_plan.setPlainText("\n".join(lines))
+        plan = self.drivers_plan_raw if isinstance(self.drivers_plan_raw, dict) else {}
+        if not plan and isinstance(snap.raw.get("plan"), dict):
+            plan = snap.raw["plan"]
+        if plan:
+            self.drv_plan.setPlainText(render_drivers_plan(plan, loc))
+        else:
+            self.drv_plan.setPlainText(t(loc, "plan_need_click"))
 
     def open_security_center(self) -> None:
         binary = self.security_center or resolve_security_center()
@@ -1035,6 +1325,10 @@ class PanelWindow(QMainWindow):
         )
         return ans == QMessageBox.StandardButton.Yes
 
+    def _cancelled_apply(self) -> None:
+        self.section_message = t(self.locale, "apply_cancelled")
+        self._refresh_status_line()
+
     def confirm_perf_apply(self) -> None:
         snap = self.snapshots.get("performance")
         engine = self.engines.get("perf")
@@ -1047,7 +1341,7 @@ class PanelWindow(QMainWindow):
         plan = snap.raw.get("plan") if isinstance(snap.raw.get("plan"), dict) else {}
         steps = plan.get("steps") or []
         step_lines = "\n".join(
-            f"{step.get('order', i)}. {step.get('id')}: {step.get('detail')}"
+            f"{step.get('order', i)}. {step.get('detail')}"
             if isinstance(step, dict)
             else str(step)
             for i, step in enumerate(steps, start=1)
@@ -1066,6 +1360,7 @@ class PanelWindow(QMainWindow):
             argv,
         )
         if mutate_argv is None:
+            self._cancelled_apply()
             return
         self._run_mutate("performance", mutate_argv, TIMEOUTS["perf_apply"])
 
@@ -1084,6 +1379,7 @@ class PanelWindow(QMainWindow):
             argv,
         )
         if mutate_argv is None:
+            self._cancelled_apply()
             return
         self._run_mutate("performance", mutate_argv, TIMEOUTS["perf_revert"])
 
@@ -1091,12 +1387,17 @@ class PanelWindow(QMainWindow):
         snap = self.snapshots.get("drivers")
         engine = self.engines.get("drivers")
         if not snap or not snap.ok or not engine:
+            if not engine:
+                message = t(self.locale, "engine_missing")
+                self._set_module_error("drivers", message)
+                self.section_message = message
+                self._refresh_status_line()
             QMessageBox.information(self, t(self.locale, "apply"), t(self.locale, "apply_need_scan"))
             return
         plan = snap.raw.get("plan") if isinstance(snap.raw.get("plan"), dict) else {}
         steps = plan.get("steps") or []
         step_lines = "\n".join(f"- {step}" for step in steps) or self.drv_plan.toPlainText() or "—"
-        argv = drivers_apply_argv(engine)
+        argv = drivers_apply_argv(engine, self._drivers_lang())
         mutate_argv = gated_mutate_argv(
             lambda: self._ask_confirm(
                 t(self.locale, "confirm_drivers_title"),
@@ -1105,12 +1406,14 @@ class PanelWindow(QMainWindow):
             argv,
         )
         if mutate_argv is None:
+            self._cancelled_apply()
             return
         self._run_mutate("drivers", mutate_argv, TIMEOUTS["drivers_apply"])
 
     def _run_mutate(self, module: str, argv: list[str], timeout_s: int) -> None:
         if self._busy():
-            self.status_line.setText(t(self.locale, "busy"))
+            self.section_message = t(self.locale, "busy")
+            self._refresh_status_line()
             return
         worker = ArgvWorker(argv, timeout_s, self)
         worker.finished_run.connect(lambda result, mod=module: self._on_mutate_done(mod, result))
@@ -1138,17 +1441,21 @@ class PanelWindow(QMainWindow):
             try:
                 plan, report = parse_drivers_apply(result.stdout)
                 if plan is not None:
-                    self._render_drivers_plan(plan)
+                    payload = plan.get("plan") if isinstance(plan.get("plan"), dict) else plan
+                    if isinstance(payload, dict):
+                        self.drivers_plan_raw = payload
+                        self.drv_plan.setPlainText(render_drivers_plan(payload, self.locale))
                 apply_block = report.get("apply") if isinstance(report.get("apply"), dict) else {}
                 reason = apply_block.get("skipped_reason")
                 if reason == "nothing_to_install":
-                    self.status_line.setText(t(self.locale, "nothing_to_install"))
+                    self.section_message = t(self.locale, "nothing_to_install")
                 elif result.returncode == 67 or reason == "pending_upgrades":
-                    self.status_line.setText(t(self.locale, "pending_upgrades"))
+                    self.section_message = t(self.locale, "pending_upgrades")
                 else:
-                    self.status_line.setText(t(self.locale, "apply_done", code=result.returncode))
+                    self.section_message = t(self.locale, "apply_done", code=result.returncode)
             except ValueError as exc:
                 self._append_log(str(exc))
+        self._refresh_status_line()
         self._set_busy_ui()
         if module == "performance":
             self.scan_performance()

@@ -25,17 +25,21 @@ As CLIs dos motores continuam sendo a interface do operador. O painel executa es
 
 ## Janela
 
-A barra tem quatro páginas. Visão geral vem primeiro. Segurança vem em seguida, depois Desempenho, depois Drivers.
+Quatro páginas ficam na barra. Visão geral vem primeiro, depois Segurança, depois Desempenho, depois Drivers.
 
-A Visão geral mostra o gate agregado (`LIMPO`, `ATENCAO`, `BLOQUEADO` ou `PARCIAL`) com as contagens FAIL/WARN/PASS, um cartão por módulo e a tabela unificada de achados.
+A Visão geral mostra o gate agregado (`LIMPO`, `ATENCAO`, `BLOQUEADO` ou `PARCIAL`) com as contagens FAIL/WARN/PASS e um cartão por módulo. A tabela unificada é Achado / Recomendação; a Visão geral também imprime Módulo, e cada linha guarda Status e Severidade.
 
-Segurança lista achados CVE e checks de saúde. As contagens CRITICAL e KEV ficam acima da tabela. O plano de update CVE é texto só de leitura. Abrir Security Center inicia `preceptor-security-center`.
+Segurança lista achados CVE e checks de saúde. As contagens CRITICAL e KEV ficam acima da tabela Achado / Recomendação. O plano de update CVE é texto só de leitura. Abrir Security Center inicia `preceptor-security-center`.
 
-Desempenho mostra a tabela do scan e o plano de apply. Aplicar e Reverter permanecem fechados até existir um scan com schema válido. O apply também fecha quando a confiança do helper está `FAIL`.
+Desempenho usa a mesma tabela Achado / Recomendação e mostra o plano de apply. Aplicar e Reverter permanecem fechados até existir um scan com schema válido. O apply também fecha quando a confiança do helper está `FAIL`.
 
 Drivers executa um scan offline. Lookup e Plano são botões separados. Aplicar permanece fechado até existir um scan com schema válido.
 
-O locale padrão é inglês. O botão da barra ou `Ctrl+L` troca os rótulos para português. `F5` varre de novo a seção atual. A abertura executa Varrer tudo.
+Selecionar uma linha preenche o painel de detalhe formatado. O painel mostra o título e, em campos rotulados, status, severidade, módulo, id, evidência e recomendação.
+
+Cada seção guarda o próprio subtítulo no cabeçalho e uma linha de status abaixo das páginas. A Visão geral informa o gate agregado e a contagem de achados. Uma página de módulo informa aquele gate e o número de linhas, ou o texto de espera e erro enquanto o scan está pendente.
+
+O locale padrão é português (PT-BR). O botão da barra ou `Ctrl+L` troca os rótulos para inglês. `F5` varre de novo a seção atual. A abertura executa Varrer tudo. Varrer tudo fica no cabeçalho como botão secundário. Varrer numa página de módulo é a ação primária.
 
 ```mermaid
 flowchart LR

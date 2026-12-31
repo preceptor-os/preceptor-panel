@@ -25,17 +25,21 @@ The engine CLIs remain the operator interface. The panel execs those binaries wi
 
 ## Window
 
-The rail has four pages. Overview is first. Security comes next, then Performance, then Drivers.
+Four pages sit on the rail. Overview comes first, then Security, then Performance, then Drivers.
 
-Overview shows the aggregate gate (`LIMPO`, `ATENCAO`, `BLOQUEADO`, or `PARCIAL`) with FAIL/WARN/PASS counts. Each module has a card. A merged findings table sits below.
+Overview shows the aggregate gate (`LIMPO`, `ATENCAO`, `BLOQUEADO`, or `PARCIAL`) with FAIL/WARN/PASS counts. Each module has a card. The merged table is Finding / Recommendation; Overview also prints Module, and every row keeps Status and Severity.
 
-Security lists CVE findings plus health checks. CRITICAL and KEV counts sit above the table. The CVE update plan is read-only text. Open Security Center starts `preceptor-security-center`.
+Security lists CVE findings plus health checks. CRITICAL and KEV counts sit above the Finding / Recommendation table. The CVE update plan is read-only text. Open Security Center starts `preceptor-security-center`.
 
-Performance shows the scan table and apply plan. Apply and Revert stay closed until a schema-valid scan exists. Apply also stays closed when helper trust is `FAIL`.
+Performance uses that same Finding / Recommendation table and shows the apply plan. Apply and Revert stay closed until a schema-valid scan exists. Apply also stays closed when helper trust is `FAIL`.
 
 Drivers runs an offline scan. Lookup and Plan are separate buttons. Apply stays closed until a schema-valid scan exists.
 
-Default locale is English. The rail button or `Ctrl+L` switches labels to Portuguese. `F5` rescans the current section. Startup runs Scan all.
+Selecting a row fills a formatted detail pane. The pane shows the title, then labeled status, severity, module, id, evidence, and recommendation.
+
+Each section keeps its own header subtitle and a status line under the pages. Overview reports the aggregate gate and finding count. A module page reports that gate and row count, or wait and error text while a scan is pending.
+
+Default locale is Portuguese (PT-BR). The rail button or `Ctrl+L` switches labels to English. `F5` rescans the current section. Startup runs Scan all. Scan all sits in the header as a secondary button. Scan on a module page is the primary action.
 
 ```mermaid
 flowchart LR
