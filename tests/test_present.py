@@ -114,7 +114,7 @@ class PresentTests(unittest.TestCase):
                 "3. Validar compilação DKMS (`dkms status`) para todos os kernels e regenerar GRUB (`preceptor-grub-brand --sync`)",
                 "4. Validar integridade (`pacman -Qk` / 0 erros) — SEM forçar reboot automático",
             ],
-            "safe_command": "pkexec /usr/local/libexec/preceptor-update-apply",
+            "safe_command": "/usr/local/libexec/preceptor-update-apply",
         }
         en = render_security_plan(plan, "en")
         pt = render_security_plan(plan, "pt")
