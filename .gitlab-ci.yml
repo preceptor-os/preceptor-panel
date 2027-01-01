@@ -261,7 +261,7 @@ p3:build-blackbox:
           fd_dir = f"/proc/{pid}/fd"
           try:
               names = os.listdir(fd_dir)
-          except FileNotFoundError:
+          except OSError:
               return inodes
           for name in names:
               try:
