@@ -5,6 +5,7 @@ import org.kde.kirigami as Kirigami
 
 Kirigami.Dialog {
     id: root
+    objectName: "hideDialog"
     property string moduleName: ""
     property string findingId: ""
     property string findingTitle: ""

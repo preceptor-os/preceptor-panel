@@ -9,6 +9,8 @@
 #include <QQuickWindow>
 #include <QTimer>
 #include <QColor>
+#include <QMetaObject>
+#include <QVariant>
 #include <functional>
 #include <memory>
 
@@ -104,6 +106,26 @@ int main(int argc, char *argv[])
         }
     });
 
+    auto openHideDialog = [window, hideId, &panel]() {
+        QObject *dialog = window ? window->findChild<QObject *>(QStringLiteral("hideDialog")) : nullptr;
+        if (!dialog) {
+            return false;
+        }
+        const QString title = panel.findingTitle(hideId);
+        return QMetaObject::invokeMethod(dialog,
+                                         "openFor",
+                                         Q_ARG(QVariant, QStringLiteral("security")),
+                                         Q_ARG(QVariant, hideId),
+                                         Q_ARG(QVariant, title));
+    };
+
+    auto closeHideDialog = [window]() {
+        QObject *dialog = window ? window->findChild<QObject *>(QStringLiteral("hideDialog")) : nullptr;
+        if (dialog) {
+            QMetaObject::invokeMethod(dialog, "close");
+        }
+    };
+
     QObject::connect(&panel, &PanelController::scanFinished, &app, [&](bool ok) {
         if (*step != 1) {
             return;
@@ -114,8 +136,20 @@ int main(int argc, char *argv[])
         }
         *step = 2;
         grabLater(QStringLiteral("settings-menu.png"), [&]() {
-            *step = 3;
-            panel.hideFinding(QStringLiteral("security"), hideId, QStringLiteral("vendor_wait"));
+            panel.selectFinding(QStringLiteral("security"), hideId);
+            *step = 20;
+            grabLater(QStringLiteral("settings-finding.png"), [&]() {
+                if (!openHideDialog()) {
+                    app.exit(9);
+                    return;
+                }
+                *step = 21;
+                grabLater(QStringLiteral("settings-hide-dialog.png"), [&]() {
+                    closeHideDialog();
+                    *step = 3;
+                    panel.hideFinding(QStringLiteral("security"), hideId, QStringLiteral("vendor_wait"));
+                });
+            });
         });
     });
 
@@ -146,13 +180,6 @@ int main(int argc, char *argv[])
                     panel.unhideFinding(QStringLiteral("security"), hideId);
                 });
             });
-        } else if (*step == 8) {
-            if (!ok) {
-                app.exit(5);
-                return;
-            }
-            *step = 9;
-            panel.setLocale(QStringLiteral("en"));
         } else if (*step == 9) {
             const QString title = panel.findingTitle(hideId);
             const bool hasLegacy = title.contains(QStringLiteral("legacy"), Qt::CaseInsensitive);
@@ -174,6 +201,22 @@ int main(int argc, char *argv[])
             return;
         }
         *step = 8;
+    });
+
+    QObject::connect(&panel, &PanelController::snapshotFinished, &app, [&](bool ok) {
+        if (*step != 8) {
+            return;
+        }
+        if (!ok) {
+            app.exit(5);
+            return;
+        }
+        panel.setCurrentPage(QStringLiteral("overview"));
+        *step = 22;
+        grabLater(QStringLiteral("settings-unhide.png"), [&]() {
+            *step = 9;
+            panel.setLocale(QStringLiteral("en"));
+        });
     });
 
     QTimer::singleShot(180000, &app, [&]() { app.exit(8); });
