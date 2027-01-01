@@ -15,16 +15,20 @@ NATIVE_BUILD="${SCRIPT_DIR}/native/build"
 CORE_BIN_SRC="${SCRIPT_DIR}/core/target/release/preceptor-panel-core"
 NATIVE_BIN_SRC="${NATIVE_BUILD}/preceptor-panel"
 DESKTOP_SRC="${SCRIPT_DIR}/packaging/preceptor-panel.desktop"
+ICON_SRC="${NATIVE_SRC}/preceptor-panel.png"
+ICON_PATH="icons/hicolor/512x512/apps/preceptor-panel.png"
 
 USER_BIN="${HOME}/.local/bin/preceptor-panel"
 USER_CORE="${HOME}/.local/bin/preceptor-panel-core"
 USER_LIB="${HOME}/.local/share/preceptor-panel"
 USER_DESKTOP="${HOME}/.local/share/applications/preceptor-panel.desktop"
+USER_ICON="${HOME}/.local/share/${ICON_PATH}"
 
 SYS_BIN="/usr/local/bin/preceptor-panel"
 SYS_CORE="/usr/local/bin/preceptor-panel-core"
 SYS_LIB="/usr/local/share/preceptor-panel"
 SYS_DESKTOP="/usr/share/applications/preceptor-panel.desktop"
+SYS_ICON="/usr/share/${ICON_PATH}"
 
 usage() {
   cat << 'EOF'
@@ -32,7 +36,7 @@ Usage: ./install.sh [options]
 
 Options:
   --user         Install to ~/.local without sudo
-  --uninstall    Remove the panel binaries and desktop entry
+  --uninstall    Remove the panel binaries, desktop entry and icon
   -h, --help     Show this help message
 
 Engines are not installed by this script. preceptor-cve-center,
@@ -149,10 +153,10 @@ refresh_desktop_db() {
 
 if [ "$UNINSTALL" -eq 1 ]; then
   echo "Removing Preceptor Panel..."
-  rm -f "$USER_BIN" "$USER_CORE" "$USER_DESKTOP"
+  rm -f "$USER_BIN" "$USER_CORE" "$USER_DESKTOP" "$USER_ICON"
   rm -rf "$USER_LIB"
   if [ "$USER_ONLY" -eq 0 ]; then
-    run_priv rm -f "$SYS_BIN" "$SYS_CORE" "$SYS_DESKTOP"
+    run_priv rm -f "$SYS_BIN" "$SYS_CORE" "$SYS_DESKTOP" "$SYS_ICON"
     run_priv rm -rf "$SYS_LIB"
   fi
   refresh_desktop_db
@@ -183,11 +187,13 @@ build_artifacts
 if [ "$USER_ONLY" -eq 1 ]; then
   echo "Installing in user-only mode under ${HOME}/.local ..."
   install_binaries "$USER_BIN" "$USER_CORE"
+  install -Dm644 "$ICON_SRC" "$USER_ICON"
   install -Dm644 "$DESKTOP_SRC" "$USER_DESKTOP"
 else
   echo "Installing system-wide (requires root/sudo)..."
   USER_ONLY=0
   install_binaries "$SYS_BIN" "$SYS_CORE"
+  run_priv install -D -o root -g root -m 0644 "$ICON_SRC" "$SYS_ICON"
   run_priv install -D -o root -g root -m 0644 "$DESKTOP_SRC" "$SYS_DESKTOP"
 fi
 

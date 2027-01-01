@@ -134,6 +134,7 @@ pub fn build_snapshot(
             performance: localize_plan(&performance.plan, locale),
             drivers: localize_plan(&drivers.plan, locale),
         },
+        updates: crate::updates::updates_from_scan(&security),
     }
 }
 
@@ -157,7 +158,12 @@ pub fn cache_from_scans(
 ) -> LastScan {
     LastScan {
         schema_version: 1,
-        scanned_at: String::new(),
+        scanned_at: security
+            .raw
+            .get("generated_at")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .to_string(),
         security: CachedModule {
             ok: security.ok,
             error: security.error.clone(),

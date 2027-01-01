@@ -220,11 +220,54 @@ pub fn resolve_engine(module: &str) -> Option<PathBuf> {
 }
 
 pub fn cve_scan_argv(engine: &Path) -> Vec<String> {
-    vec![
+    cve_scan_argv_mode(engine, false)
+}
+
+pub fn cve_scan_argv_mode(engine: &Path, offline: bool) -> Vec<String> {
+    let mut argv = vec![
         engine.to_string_lossy().into_owned(),
         "scan".to_string(),
         "--json".to_string(),
-    ]
+    ];
+    if offline {
+        argv.push("--offline".to_string());
+    }
+    argv
+}
+
+pub fn resolve_dispatch() -> Option<PathBuf> {
+    if let Ok(env_val) = env::var("PRECEPTOR_UPDATE_DISPATCH") {
+        if !env_val.trim().is_empty() {
+            return validate_env_engine(&env_val);
+        }
+    }
+    let root = panel_repo_root();
+    let mut candidates = Vec::new();
+    if let Some(parent) = root.parent() {
+        candidates.push(
+            parent
+                .join("preceptor-cve-center")
+                .join("target")
+                .join("release")
+                .join("preceptor-update-dispatch"),
+        );
+        candidates.push(
+            parent
+                .join("preceptor-cve-center")
+                .join("target")
+                .join("debug")
+                .join("preceptor-update-dispatch"),
+        );
+    }
+    candidates.push(PathBuf::from("/usr/bin").join("preceptor-update-dispatch"));
+    candidates.push(PathBuf::from("/usr/local/bin").join("preceptor-update-dispatch"));
+    if let Some(home) = home_dir() {
+        candidates.push(home.join(".local").join("bin").join("preceptor-update-dispatch"));
+    }
+    if let Some(found) = first_executable(&candidates) {
+        return Some(found);
+    }
+    which("preceptor-update-dispatch")
 }
 
 pub fn perf_scan_argv(engine: &Path) -> Vec<String> {
@@ -243,5 +286,54 @@ pub fn drivers_scan_argv(engine: &Path, lang: &str) -> Vec<String> {
         "--lang".to_string(),
         lang.to_string(),
         "scan".to_string(),
+    ]
+}
+
+pub fn perf_plan_argv(engine: &Path) -> Vec<String> {
+    vec![
+        engine.to_string_lossy().into_owned(),
+        "plan".to_string(),
+        "--json".to_string(),
+    ]
+}
+
+pub fn perf_apply_argv(engine: &Path) -> Vec<String> {
+    vec![
+        engine.to_string_lossy().into_owned(),
+        "apply".to_string(),
+        "--confirm".to_string(),
+        "--json".to_string(),
+    ]
+}
+
+pub fn perf_revert_argv(engine: &Path) -> Vec<String> {
+    vec![
+        engine.to_string_lossy().into_owned(),
+        "revert".to_string(),
+        "--confirm".to_string(),
+        "--json".to_string(),
+    ]
+}
+
+pub fn drivers_plan_argv(engine: &Path, lang: &str) -> Vec<String> {
+    vec![
+        engine.to_string_lossy().into_owned(),
+        "--offline".to_string(),
+        "--json".to_string(),
+        "--lang".to_string(),
+        lang.to_string(),
+        "plan".to_string(),
+    ]
+}
+
+pub fn drivers_apply_argv(engine: &Path, lang: &str) -> Vec<String> {
+    vec![
+        engine.to_string_lossy().into_owned(),
+        "--offline".to_string(),
+        "--json".to_string(),
+        "--lang".to_string(),
+        lang.to_string(),
+        "apply".to_string(),
+        "--yes".to_string(),
     ]
 }

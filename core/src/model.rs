@@ -158,4 +158,5 @@ pub struct Snapshot {
     pub findings: Vec<Finding>,
     pub hidden: Vec<Finding>,
     pub plans: PlansOut,
+    pub updates: crate::updates::UpdatesOut,
 }

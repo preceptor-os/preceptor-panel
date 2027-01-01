@@ -54,3 +54,23 @@ pub fn parse_json_object(stdout: &str) -> Result<Value> {
     }
     Ok(data)
 }
+
+pub fn parse_json_stream(stdout: &str) -> Result<Vec<Value>> {
+    let text = stdout.trim();
+    if text.is_empty() {
+        return Err(CoreError::msg("empty stdout"));
+    }
+    let stream = serde_json::Deserializer::from_str(text).into_iter::<Value>();
+    let mut out = Vec::new();
+    for item in stream {
+        let value = item?;
+        if !value.is_object() {
+            return Err(CoreError::msg("JSON stream item is not an object"));
+        }
+        out.push(value);
+    }
+    if out.is_empty() {
+        return Err(CoreError::msg("JSON stream is empty"));
+    }
+    Ok(out)
+}

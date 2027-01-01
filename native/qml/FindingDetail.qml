@@ -18,7 +18,7 @@ Rectangle {
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 16
-        spacing: 10
+        spacing: 8
 
         Kirigami.Heading {
             Layout.fillWidth: true
@@ -77,14 +77,16 @@ Rectangle {
             font.weight: Font.Bold
         }
         QQC2.ScrollView {
+            id: evidenceScroll
             visible: root.hasFinding
             Layout.fillWidth: true
             Layout.fillHeight: true
+            contentWidth: availableWidth
             QQC2.Label {
-                width: parent.width
+                width: evidenceScroll.availableWidth
                 text: root.hasFinding ? root.finding.detail : ""
                 color: "#ECEAE4"
-                wrapMode: Text.WordWrap
+                wrapMode: Text.Wrap
             }
         }
 

@@ -26,7 +26,7 @@ p0:validate-whitebox:
     - bash -n ui/preceptor-panel
     - test -f packaging/preceptor-panel.desktop
     - grep -q '^Exec=preceptor-panel$' packaging/preceptor-panel.desktop
-    - grep -q '^Icon=preceptor-logo$' packaging/preceptor-panel.desktop
+    - grep -q '^Icon=preceptor-panel$' packaging/preceptor-panel.desktop
     - grep -q '^Categories=System;Settings;$' packaging/preceptor-panel.desktop
     - "! test -f .env"
     - "! test -f .env.local"

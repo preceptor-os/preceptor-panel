@@ -3,6 +3,7 @@
 #include <QCommandLineParser>
 #include <QDir>
 #include <QGuiApplication>
+#include <QIcon>
 #include <QPalette>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
@@ -51,6 +52,7 @@ int main(int argc, char *argv[])
     app.setApplicationName(QStringLiteral("preceptor-panel"));
     app.setOrganizationName(QStringLiteral("Preceptor OS"));
     app.setDesktopFileName(QStringLiteral("preceptor-panel"));
+    app.setWindowIcon(QIcon(QStringLiteral(":/preceptor-panel.png")));
     applyPalette(app);
 
     QCommandLineParser parser;
@@ -214,8 +216,28 @@ int main(int argc, char *argv[])
         panel.setCurrentPage(QStringLiteral("overview"));
         *step = 22;
         grabLater(QStringLiteral("settings-unhide.png"), [&]() {
-            *step = 9;
-            panel.setLocale(QStringLiteral("en"));
+            panel.setCurrentPage(QStringLiteral("updates"));
+            *step = 23;
+            grabLater(QStringLiteral("updates.png"), [&]() {
+                panel.setCurrentPage(QStringLiteral("performance"));
+                QTimer::singleShot(1400, [&]() {
+                grabLater(QStringLiteral("performance.png"), [&]() {
+                panel.setCurrentPage(QStringLiteral("drivers"));
+                grabLater(QStringLiteral("drivers.png"), [&]() {
+                panel.setCurrentPage(QStringLiteral("knight"));
+                *step = 24;
+                grabLater(QStringLiteral("knight.png"), [&]() {
+                    panel.setCurrentPage(QStringLiteral("settings"));
+                    *step = 25;
+                    grabLater(QStringLiteral("settings.png"), [&]() {
+                        *step = 9;
+                        panel.setLocale(QStringLiteral("en"));
+                    });
+                });
+                });
+                });
+                });
+            });
         });
     });
 
