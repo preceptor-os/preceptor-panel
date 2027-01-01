@@ -12,6 +12,10 @@ QQC2.ItemDelegate {
 
     width: ListView.view ? ListView.view.width : implicitWidth
     height: Math.max(implicitHeight, 78)
+    leftInset: 0
+    rightInset: 0
+    leftPadding: 10
+    rightPadding: 14
     highlighted: panel.selectedFinding.id === finding.id
         && panel.selectedFinding.module === finding.module
     Accessible.name: finding.title

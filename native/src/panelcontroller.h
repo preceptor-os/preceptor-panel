@@ -25,6 +25,11 @@ class PanelController : public QObject
     Q_PROPERTY(QString pageTitle READ pageTitle NOTIFY viewChanged)
     Q_PROPERTY(QString pageSubtitle READ pageSubtitle NOTIFY viewChanged)
     Q_PROPERTY(bool hasSnapshot READ hasSnapshot NOTIFY snapshotChanged)
+    Q_PROPERTY(QVariantMap prefs READ prefs NOTIFY prefsChanged)
+    Q_PROPERTY(QVariantMap knightStatus READ knightStatus NOTIFY knightChanged)
+    Q_PROPERTY(QString applyLog READ applyLog NOTIFY applyChanged)
+    Q_PROPERTY(QString exportPath READ exportPath NOTIFY applyChanged)
+    Q_PROPERTY(QVariantMap applyPreview READ applyPreview NOTIFY applyChanged)
 
 public:
     explicit PanelController(QObject *parent = nullptr);
@@ -44,6 +49,11 @@ public:
     QString pageTitle() const;
     QString pageSubtitle() const;
     bool hasSnapshot() const { return !m_snapshot.isEmpty(); }
+    QVariantMap prefs() const { return m_prefs; }
+    QVariantMap knightStatus() const { return m_knightStatus; }
+    QString applyLog() const { return m_applyLog; }
+    QString exportPath() const { return m_exportPath; }
+    QVariantMap applyPreview() const { return m_applyPreview; }
 
     void setCurrentPage(const QString &page);
     void setSearchQuery(const QString &query);
@@ -51,6 +61,7 @@ public:
     Q_INVOKABLE QString t(const QString &key) const;
     Q_INVOKABLE QString reasonLabel(const QString &reason) const;
     Q_INVOKABLE void scanAll();
+    Q_INVOKABLE void scanOffline();
     Q_INVOKABLE void scanSection();
     Q_INVOKABLE void toggleLocale();
     Q_INVOKABLE void setLocale(const QString &locale);
@@ -59,7 +70,21 @@ public:
     Q_INVOKABLE void selectFinding(const QString &module, const QString &id);
     Q_INVOKABLE void clearSelection();
     Q_INVOKABLE QString gateLabel(const QString &gate) const;
+    Q_INVOKABLE QString updateStateLabel(const QString &state) const;
     Q_INVOKABLE void loadSnapshot();
+    Q_INVOKABLE void loadPrefs();
+    Q_INVOKABLE void setPref(const QString &key, const QString &value);
+    Q_INVOKABLE void previewApply(const QString &provider);
+    Q_INVOKABLE void applyProvider(const QString &provider, const QString &planId);
+    Q_INVOKABLE void previewModule(const QString &module);
+    Q_INVOKABLE void applyModule(const QString &module);
+    Q_INVOKABLE void revertPerformance();
+    Q_INVOKABLE void exportSnapshot();
+    Q_INVOKABLE void copyText(const QString &text);
+    Q_INVOKABLE void refreshKnight();
+    Q_INVOKABLE void installKnight();
+    Q_INVOKABLE void setKnightVisible(bool visible);
+    Q_INVOKABLE QString planPreview() const;
 
     QString findingTitle(const QString &id) const;
 
@@ -74,13 +99,17 @@ signals:
     void searchQueryChanged();
     void selectedFindingChanged();
     void viewChanged();
+    void prefsChanged();
+    void knightChanged();
+    void applyChanged();
     void scanFinished(bool ok);
     void snapshotFinished(bool ok);
     void hideFinished(bool ok);
     void unhideFinished(bool ok);
+    void applyFinished(bool ok);
 
 private:
-    enum class Job { None, Scan, Snapshot, Hide, Unhide };
+    enum class Job { None, Scan, Snapshot, Hide, Unhide, Export, Preview, Apply, PreviewModule, ApplyModule, RevertModule, Prefs, PrefsSet };
 
     QString resolveCore() const;
     void setBusy(bool busy);
@@ -95,6 +124,9 @@ private:
     QVariantMap moduleMap(const QString &module) const;
     QString moduleGate(const QString &module) const;
     void refreshSelection();
+    QString qdbusBinary() const;
+    QString plasmaEval(const QString &script) const;
+    void persistKnightVisible(bool visible);
 
     QProcess m_process;
     Job m_job = Job::None;
@@ -107,4 +139,11 @@ private:
     QString m_currentPage = QStringLiteral("overview");
     QString m_searchQuery;
     QVariantMap m_selectedFinding;
+    QVariantMap m_prefs;
+    QVariantMap m_knightStatus;
+    QVariantMap m_applyPreview;
+    QString m_applyLog;
+    QString m_exportPath;
+    QString m_pendingProvider;
+    bool m_reloadSnapshot = false;
 };

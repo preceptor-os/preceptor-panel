@@ -16,22 +16,28 @@ Rectangle {
         anchors.margins: 16
         spacing: 12
 
-        QQC2.Label {
-            text: panel.t("eyebrow")
-            color: "#E02432"
-            font.pixelSize: 11
-            font.weight: Font.Bold
-            font.letterSpacing: 1.2
+        RowLayout {
             Layout.fillWidth: true
-        }
+            Layout.topMargin: 4
+            Layout.bottomMargin: 4
+            spacing: 10
 
-        QQC2.Label {
-            text: panel.t("window_title")
-            color: "#F8FAFC"
-            font.pixelSize: 16
-            font.weight: Font.DemiBold
-            wrapMode: Text.WordWrap
-            Layout.fillWidth: true
+            Image {
+                Layout.preferredWidth: 44
+                Layout.preferredHeight: 44
+                source: "qrc:/preceptor-panel.png"
+                fillMode: Image.PreserveAspectFit
+                mipmap: true
+                Accessible.ignored: true
+            }
+            QQC2.Label {
+                Layout.fillWidth: true
+                text: panel.t("window_title")
+                color: "#F8FAFC"
+                font.pixelSize: 16
+                font.weight: Font.DemiBold
+                wrapMode: Text.WordWrap
+            }
         }
 
         Kirigami.SearchField {
@@ -67,7 +73,11 @@ Rectangle {
                 id: navItem
                 required property var modelData
                 width: navList.width
-                height: modelData.gate !== "" ? 52 : 44
+                height: modelData.gate !== "" ? 56 : 46
+                leftPadding: 20
+                rightPadding: 12
+                leftInset: 0
+                rightInset: 0
                 highlighted: panel.currentPage === modelData.id
                 Accessible.name: modelData.label
                 Accessible.role: Accessible.Button
@@ -76,7 +86,7 @@ Rectangle {
                     radius: 6
                     color: navItem.highlighted ? "#1D222D" : (navItem.hovered ? "#171C26" : "transparent")
                     border.width: navItem.highlighted ? 1 : 0
-                    border.color: "#2B3242"
+                    border.color: "#394256"
                     Rectangle {
                         visible: navItem.highlighted
                         width: 3
@@ -84,25 +94,17 @@ Rectangle {
                         anchors.top: parent.top
                         anchors.bottom: parent.bottom
                         anchors.margins: 6
-                        radius: 1
-                        color: "#D11F2C"
+                        radius: 2
+                        color: "#EF3948"
                     }
                 }
 
                 contentItem: RowLayout {
-                    spacing: 10
+                    spacing: 12
                     Kirigami.Icon {
-                        Layout.preferredWidth: 18
-                        Layout.preferredHeight: 18
-                        source: {
-                            if (modelData.icon === "speedometer") {
-                                return "utilities-system-monitor"
-                            }
-                            if (modelData.icon === "view-hidden") {
-                                return "hint"
-                            }
-                            return modelData.icon
-                        }
+                        Layout.preferredWidth: 22
+                        Layout.preferredHeight: 22
+                        source: modelData.id === "security" ? "object-locked" : modelData.icon
                         color: navItem.highlighted ? "#F8FAFC" : "#A4ACB8"
                     }
                     ColumnLayout {
@@ -113,7 +115,8 @@ Rectangle {
                             text: modelData.label
                             color: navItem.highlighted ? "#F8FAFC" : "#C5CDD8"
                             elide: Text.ElideRight
-                            font.pixelSize: 13
+                            font.pixelSize: 14
+                            font.weight: navItem.highlighted ? Font.DemiBold : Font.Normal
                         }
                         QQC2.Label {
                             visible: modelData.gate !== ""
@@ -126,7 +129,7 @@ Rectangle {
                                 if (modelData.gate === "LIMPO") return "#34D399"
                                 return "#94A0B4"
                             }
-                            font.pixelSize: 10
+                            font.pixelSize: 11
                             font.weight: Font.Bold
                             elide: Text.ElideRight
                         }
@@ -137,16 +140,15 @@ Rectangle {
             }
         }
 
-        QQC2.Button {
+        Rectangle {
             Layout.fillWidth: true
-            text: panel.t("scan_all")
-            enabled: !panel.busy
-            onClicked: panel.scanAll()
-            Accessible.name: panel.t("scan_all")
+            implicitHeight: 1
+            color: "#2B3242"
         }
 
         QQC2.Button {
             Layout.fillWidth: true
+            icon.name: "languages"
             text: panel.t("locale_btn")
             onClicked: panel.toggleLocale()
             Accessible.name: panel.t("locale_btn")

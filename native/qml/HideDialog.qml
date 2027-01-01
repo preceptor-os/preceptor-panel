@@ -13,6 +13,8 @@ Kirigami.Dialog {
 
     title: panel.t("hide_title")
     preferredWidth: 460
+    padding: 16
+    topPadding: 8
     modal: true
     standardButtons: Kirigami.Dialog.NoButton
 
@@ -26,25 +28,21 @@ Kirigami.Dialog {
     }
 
     ColumnLayout {
-        spacing: 12
-        width: root.preferredWidth - 32
+        spacing: 10
 
         QQC2.Label {
             Layout.fillWidth: true
             text: root.findingTitle
-            color: "#F8FAFC"
-            wrapMode: Text.WordWrap
+            wrapMode: Text.Wrap
             font.weight: Font.DemiBold
         }
         QQC2.Label {
             Layout.fillWidth: true
             text: panel.t("hide_body")
-            color: "#94A0B4"
             wrapMode: Text.WordWrap
         }
         QQC2.Label {
             text: panel.t("hide_reason")
-            color: "#94A0B4"
             font.weight: Font.Bold
         }
 
@@ -74,19 +72,18 @@ Kirigami.Dialog {
         }
     }
 
-    footer: RowLayout {
-        Item { Layout.fillWidth: true }
-        QQC2.Button {
+    customFooterActions: [
+        Kirigami.Action {
             text: panel.t("cancel")
-            onClicked: root.close()
-        }
-        QQC2.Button {
+            onTriggered: root.close()
+        },
+        Kirigami.Action {
             text: panel.t("confirm_hide")
             enabled: !panel.busy
-            onClicked: {
+            onTriggered: {
                 panel.hideFinding(root.moduleName, root.findingId, root.selectedReason)
                 root.close()
             }
         }
-    }
+    ]
 }

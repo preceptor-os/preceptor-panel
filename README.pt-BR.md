@@ -2,7 +2,9 @@
 
 Janela nativa sem privilégio para achados do host vindos dos motores CVE, Perf e Drivers. Versão `0.1.0`.
 
-O Caminho A é o runtime nativo. A janela é Kirigami/QML sobre um host C++. Scan e ocultação ficam na crate Rust `preceptor-panel-core`. PyQt6 deixou de ser o runtime.
+O Caminho A é o runtime nativo. A janela é Kirigami/QML sobre um host C++. Scan, ocultação, atualizações e apply confirmado ficam na crate Rust `preceptor-panel-core`. PyQt6 deixou de ser o runtime.
+
+Este repositório é o sucessor desktop das antigas janelas Central de Segurança e Central de Performance. Essas shells PyQt6 migraram para cá. Os motores CVE, Perf e Drivers continuam nos repositórios próprios.
 
 Documentação em inglês: [README.md](./README.md).
 
@@ -16,7 +18,7 @@ Este repositório entrega só o painel. Os motores ficam nos repositórios próp
 | `preceptor-perf-center` | Scan de desempenho | [preceptor-perf-center](https://github.com/preceptor-os/preceptor-perf-center) |
 | `preceptor-drivers` | Inventário offline de hardware | [preceptor-drivers](https://github.com/preceptor-os/preceptor-drivers) |
 
-As CLIs dos motores continuam sendo a interface do operador para apply e revert. O painel pede ao `preceptor-panel-core` para executar os verbos de scan com uma lista de argv travada e interpretar JSON. O código dos motores permanece nesses repositórios.
+O painel pede ao `preceptor-panel-core` para executar listas de argv travadas dos motores e interpretar JSON. O apply confirmado de atualizações, modos de desempenho e drivers passa por esse core. O código dos motores permanece nesses repositórios.
 
 ---
 
@@ -54,7 +56,7 @@ A busca do host por `preceptor-panel-core` começa ao lado do binário nativo, d
 
 A navegação segue o Plasma System Settings do KDE. A barra lateral à esquerda guarda a busca e as linhas de categoria. A página de conteúdo fica à direita.
 
-Categorias: Visão geral, Segurança, Desempenho, Drivers, Ocultos.
+Categorias: Visão geral, Segurança, Atualizações, Desempenho, Drivers, Knight, Ocultos, Configurações.
 
 A busca da barra lateral filtra rótulos de categoria e o texto do achado. `Ctrl+F` foca o campo de busca.
 
@@ -88,7 +90,7 @@ Um scan posterior ainda coleta o achado nos motores. Se o achado continua em `hi
 ## Invariantes
 
 1. Os scans chamam os verbos JSON dos motores e não gravam estado de pacote ou driver no host. O scan de Drivers sempre passa `--offline`.
-2. A janela nativa executa scan e snapshot, depois oculta e reexibe. Apply e revert ficam nas CLIs dos motores.
+2. A janela nativa executa scan e snapshot, oculta e reexibe, atualizações e apply confirmado. O processo do painel em si nunca invoca `pkexec`.
 3. Recusa de schema falha fechada. Relatórios CVE e Perf exigem `schema_version` `"1.0.0"`. Um scan Perf também exige `read_only: true`. Relatórios Drivers exigem `schema_version` inteiro `1`. Relatório recusado marca o módulo `PARCIAL`. O host aceita snapshot do core só quando `schema_version` é o inteiro `1`.
 4. O processo do painel é o host C++ Kirigami. Electron está ausente. O processo não abre porta TCP e não invoca `pkexec`. Helpers privilegiados, quando um motor precisa deles, pertencem aos repositórios dos motores.
 5. Overrides de motor precisam ser executáveis locais absolutos. URLs e literais RFC1918 no caminho do motor são recusados.
@@ -189,7 +191,7 @@ A instalação no sistema usa root ou `sudo`:
 
 `--user --uninstall` remove os prefixos de usuário. `--uninstall` sem `--user` também remove os prefixos de sistema.
 
-Entrada desktop: [`packaging/preceptor-panel.desktop`](./packaging/preceptor-panel.desktop) (`Exec=preceptor-panel`, `Icon=preceptor-logo`).
+Entrada desktop: [`packaging/preceptor-panel.desktop`](./packaging/preceptor-panel.desktop) (`Exec=preceptor-panel`, `Icon=preceptor-panel`).
 
 ---
 
@@ -219,8 +221,15 @@ O override precisa ser um executável local absoluto. URLs são recusadas.
 | Ação | Argv | Tempo limite |
 | :--- | :--- | :--- |
 | Scan de segurança | `preceptor-cve-center scan --json` | 90 s |
+| Scan de segurança offline | `preceptor-cve-center scan --json --offline` | 90 s |
 | Scan de desempenho | `preceptor-perf-center scan --json` | 30 s |
 | Scan de drivers | `preceptor-drivers --offline --json --lang <pt\|en> scan` | 30 s |
+| Atualização confirmada | `preceptor-update-dispatch --json apply --provider <pacman\|flatpak\|antigravity> --confirm` | 1800 s |
+| Plano de desempenho | `preceptor-perf-center plan --json` | 30 s |
+| Apply de desempenho | `preceptor-perf-center apply --confirm --json` | 180 s |
+| Revert de desempenho | `preceptor-perf-center revert --confirm --json` | 180 s |
+| Plano de drivers | `preceptor-drivers --offline --json --lang <pt\|en> plan` | 30 s |
+| Apply de drivers | `preceptor-drivers --offline --json --lang <pt\|en> apply --yes` | 180 s |
 
 O uso da CLI continua documentado nos repositórios dos motores, incluindo flags e contratos de helper.
 
@@ -275,11 +284,17 @@ README.pt-BR.md
 | Abertura no checkout via cargo, cmake, `./ui/preceptor-panel` | implementado |
 | `install.sh` nativo (`--user` grava em `~/.local` sem root) | implementado |
 | CI: `cargo test --locked`; build Kirigami, ou smoke CLI do core quando o Kirigami falta | implementado |
-| Apply / revert a partir da janela do painel | ausente na janela nativa |
+| Atualizações, Knight, configurações e apply confirmado na janela do painel | implementado |
+| Modos de desempenho Trabalho, Jogo e Economia de bateria | implementado |
 
 ---
 
 ## Changelog
+
+### 2027-01-01
+
+- Documentado o painel como sucessor desktop das antigas janelas Central de Segurança e Central de Performance.
+- Documentados atualizações, Knight, configurações, apply confirmado e os modos Trabalho / Jogo / Economia de bateria.
 
 ### 2026-12-31
 

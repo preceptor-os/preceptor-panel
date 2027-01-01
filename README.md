@@ -2,7 +2,9 @@
 
 Unprivileged native window for host findings from the CVE, Perf, and Drivers engines. Version `0.1.0`.
 
-Caminho A is the native runtime. The window is Kirigami/QML on a C++ host. Scan and hide live in the Rust crate `preceptor-panel-core`. PyQt6 is no longer the runtime.
+Caminho A is the native runtime. The window is Kirigami/QML on a C++ host. Scan, hide, updates, and confirmed apply live in the Rust crate `preceptor-panel-core`. PyQt6 is no longer the runtime.
+
+This repository is the desktop successor of the old Security Center and Performance Center windows. Those PyQt6 shells moved here. The CVE, Perf, and Drivers engines stay in their own repositories.
 
 Portuguese documentation: [README.pt-BR.md](./README.pt-BR.md).
 
@@ -16,7 +18,7 @@ This repository ships the panel only. The engines stay in their own repositories
 | `preceptor-perf-center` | Performance scan | [preceptor-perf-center](https://github.com/preceptor-os/preceptor-perf-center) |
 | `preceptor-drivers` | Offline hardware inventory | [preceptor-drivers](https://github.com/preceptor-os/preceptor-drivers) |
 
-Engine CLIs remain the operator interface for apply and revert. The panel asks `preceptor-panel-core` to exec the scan verbs with a locked argv list and parse JSON. Engine sources stay in those repositories.
+The panel asks `preceptor-panel-core` to exec locked engine argv lists and parse JSON. Confirmed apply for updates, performance modes, and drivers stays behind that core. Engine sources stay in those repositories.
 
 ---
 
@@ -54,7 +56,7 @@ Host lookup for `preceptor-panel-core` starts next to the native binary, then ch
 
 Navigation follows KDE Plasma System Settings. The left sidebar holds search and category rows. The content page sits on the right.
 
-Categories: Overview, Security, Performance, Drivers, Hidden.
+Categories: Overview, Security, Updates, Performance, Drivers, Knight, Hidden, Settings.
 
 Sidebar search filters category labels and finding text. `Ctrl+F` focuses the search field.
 
@@ -88,7 +90,7 @@ A later scan still collects the finding from the engines. If the finding is stil
 ## Invariants
 
 1. Scans call the engine JSON verbs and do not write host package or driver state. Drivers scan always passes `--offline`.
-2. The native window runs scan and snapshot, then hide and unhide. Apply and revert stay on the engine CLIs.
+2. The native window runs scan and snapshot, hide and unhide, updates, and confirmed apply. The panel process itself never invokes `pkexec`.
 3. Schema refuse is fail-closed. CVE and Perf reports need `schema_version` `"1.0.0"`. A Perf scan also needs `read_only: true`. Drivers reports need integer `schema_version` `1`. A refused report marks the module `PARCIAL`. The host accepts a core snapshot only when `schema_version` is integer `1`.
 4. The panel process is the C++ Kirigami host. Electron is absent. The process binds no TCP port and does not invoke `pkexec`. Privileged helpers belong to the engine repositories when an engine needs them.
 5. Engine overrides must be absolute local executables. URLs and RFC1918 literals in the engine path are refused.
@@ -189,7 +191,7 @@ System-wide install uses root or `sudo`:
 
 `--user --uninstall` removes the user prefixes. `--uninstall` without `--user` also removes the system prefixes.
 
-Desktop entry: [`packaging/preceptor-panel.desktop`](./packaging/preceptor-panel.desktop) (`Exec=preceptor-panel`, `Icon=preceptor-logo`).
+Desktop entry: [`packaging/preceptor-panel.desktop`](./packaging/preceptor-panel.desktop) (`Exec=preceptor-panel`, `Icon=preceptor-panel`).
 
 ---
 
@@ -219,8 +221,15 @@ An override must be an absolute local executable. URLs are rejected.
 | Action | Argv | Timeout |
 | :--- | :--- | :--- |
 | Security scan | `preceptor-cve-center scan --json` | 90 s |
+| Security offline scan | `preceptor-cve-center scan --json --offline` | 90 s |
 | Performance scan | `preceptor-perf-center scan --json` | 30 s |
 | Drivers scan | `preceptor-drivers --offline --json --lang <pt\|en> scan` | 30 s |
+| Confirmed update | `preceptor-update-dispatch --json apply --provider <pacman\|flatpak\|antigravity> --confirm` | 1800 s |
+| Performance plan | `preceptor-perf-center plan --json` | 30 s |
+| Performance apply | `preceptor-perf-center apply --confirm --json` | 180 s |
+| Performance revert | `preceptor-perf-center revert --confirm --json` | 180 s |
+| Drivers plan | `preceptor-drivers --offline --json --lang <pt\|en> plan` | 30 s |
+| Drivers apply | `preceptor-drivers --offline --json --lang <pt\|en> apply --yes` | 180 s |
 
 CLI usage stays documented in the engine repositories, including flags and helper contracts.
 
@@ -275,11 +284,17 @@ README.pt-BR.md
 | Checkout launch via cargo, cmake, `./ui/preceptor-panel` | implemented |
 | Native `install.sh` (`--user` writes `~/.local` without root) | implemented |
 | CI: `cargo test --locked`; Kirigami build, or core CLI smoke when Kirigami is missing | implemented |
-| Apply / revert from the panel window | not in the native window |
+| Updates, Knight toggle, settings, and confirmed apply from the panel window | implemented |
+| Performance modes Work, Gaming, and Battery saver | implemented |
 
 ---
 
 ## Changelog
+
+### 2027-01-01
+
+- Documented the panel as the desktop successor of the old Security Center and Performance Center windows.
+- Documented updates, Knight, settings, confirmed apply, and Work / Gaming / Battery saver modes.
 
 ### 2026-12-31
 
